@@ -86,11 +86,11 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
             + 'include them.';
         if (body['trial_expired'] === true) {
             lead = 'This key is on the free plan, and its organization\'s answers with every field are '
-                + 'spent for today, so this answer has the core fields and the fields in not_included '
+                + 'spent for today, so this answer has the basics and the fields in not_included '
                 + 'were not returned. A new UTC day brings them back.';
         } else if (body['cap_reached'] === true) {
             lead = 'This key\'s organization has reached the overage cap it set on its paid plan, so this '
-                + 'answer has the core fields, unbilled, and the fields in not_included were not returned. '
+                + 'answer has the basics, unbilled, and the fields in not_included were not returned. '
                 + 'Raising or removing the cap in Billing brings them back.';
         }
         note = `${lead} Their absence is not a negative result: ${subject} was never checked against those `
@@ -110,7 +110,7 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
  * would report every dataset as covered whatever the plan actually buys. Errors
  * carry no shape at all. With neither available there is nothing honest to say,
  * which is what `NOTE_UNKNOWN` says. Served answers can differ: an overage cap
- * reached part way through a batch answers the rest with the core fields, and
+ * reached part way through a batch answers the rest with the basics, and
  * a free-plan key's full answers for the day can run out between its single lookups. Reading
  * the widest one would call every field checked, so the narrowest one speaks for
  * the batch and `NOTE_MIXED` says the answers differ.
