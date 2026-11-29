@@ -106,10 +106,18 @@ test('a bogon is answered locally, and says so', async () => {
 test('a lookup with the key matches its coverage too', { skip: NO_KEY }, async () => {
     await withClient(async (client) => {
         for (const [name, args] of LOOKUPS) {
-            const { result, coverage } = structured(await client.callTool({ name: name, arguments: args }));
+            const out = await client.callTool({ name: name, arguments: args });
+            // Past its organization's lookups with every field, a key's answer is the basics,
+            // which the tool returns as an error carrying them.
+            if (out.isError) {
+                const { error, result } = JSON.parse(out.content[0].text);
+                assert.equal(error.kind, 'quota_exceeded', `${name}: ${error.message}`);
+                assert.equal(result.cap_reached, true, `${name}: the error carries the capped basics`);
+                continue;
+            }
+            const { result, coverage } = structured(out);
             assertCoverageMatches(name, result, coverage);
-            assert.equal(typeof result.trial_expired, 'boolean',
-                `${name}: a free-plan key's answer says which`);
+            assert.equal(result.cap_reached, false, `${name}: a key's answer says it has every field`);
         }
         const { entitlement } = structured(await client.callTool({ name: 'my_entitlement', arguments: {} }));
         assert.equal(typeof entitlement.plan.tier, 'string');
