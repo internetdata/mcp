@@ -1236,14 +1236,7 @@
                         "country": "RO",
                         "rpki_status": "not_found"
                       },
-                      "company": {
-                        "name": "M247 LTD Vienna Infrastructure",
-                        "domain": "m247.ro"
-                      },
-                      "hostname": "",
-                      "abuse": {
-                        "email": "abuse@m247.ro"
-                      }
+                      "hostname": ""
                     }
                   },
                   "freeKey": {
@@ -1371,7 +1364,7 @@
                     }
                   },
                   "freeKeyCore": {
-                    "summary": "A free-plan key past its organization's full answers for the day, with the core fields",
+                    "summary": "A free-plan key past its organization's full answers for the day, with the basics",
                     "value": {
                       "ip": "146.70.116.130",
                       "is_bogon": false,
@@ -1400,14 +1393,7 @@
                         "country": "RO",
                         "rpki_status": "not_found"
                       },
-                      "company": {
-                        "name": "M247 LTD Vienna Infrastructure",
-                        "domain": "m247.ro"
-                      },
                       "hostname": "",
-                      "abuse": {
-                        "email": "abuse@m247.ro"
-                      },
                       "trial_expired": true
                     }
                   },
@@ -1844,7 +1830,7 @@
                     }
                   },
                   "capReached": {
-                    "summary": "A key on a paid plan past its organization's overage cap, with the core fields",
+                    "summary": "A key on a paid plan past its organization's overage cap, with the basics",
                     "value": {
                       "ip": "146.70.116.130",
                       "is_bogon": false,
@@ -1873,14 +1859,7 @@
                         "country": "RO",
                         "rpki_status": "not_found"
                       },
-                      "company": {
-                        "name": "M247 LTD Vienna Infrastructure",
-                        "domain": "m247.ro"
-                      },
                       "hostname": "",
-                      "abuse": {
-                        "email": "abuse@m247.ro"
-                      },
                       "cap_reached": true
                     }
                   },
@@ -2081,7 +2060,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200` with the core fields and\n`cap_reached` `true`, and a burst past it pays the free plan's rate limit.\n",
+            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200` with the basics and\n`cap_reached` `true`, and a burst past it pays the free plan's rate limit.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -2224,14 +2203,7 @@
                         "country": "RO",
                         "rpki_status": "not_found"
                       },
-                      "company": {
-                        "name": "M247 LTD Vienna Infrastructure",
-                        "domain": "m247.ro"
-                      },
-                      "hostname": "",
-                      "abuse": {
-                        "email": "abuse@m247.ro"
-                      }
+                      "hostname": ""
                     }
                   }
                 }
@@ -2299,7 +2271,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200` with the core fields and\n`cap_reached` `true`, and a burst past it pays the free plan's rate limit.\n",
+            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200` with the basics and\n`cap_reached` `true`, and a burst past it pays the free plan's rate limit.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -2534,7 +2506,7 @@
                     }
                   },
                   "capReached": {
-                    "summary": "A key on a paid plan past its organization's overage cap, with the core fields",
+                    "summary": "A key on a paid plan past its organization's overage cap, with the basics",
                     "value": {
                       "asn": 9009,
                       "name": "M247 Europe SRL",
@@ -2628,7 +2600,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200` with the core fields and\n`cap_reached` `true`, and a burst past it pays the free plan's rate limit.\n",
+            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200` with the basics and\n`cap_reached` `true`, and a burst past it pays the free plan's rate limit.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -2879,7 +2851,7 @@
                     }
                   },
                   "capReached": {
-                    "summary": "A key on a paid plan past its organization's overage cap, with the core fields",
+                    "summary": "A key on a paid plan past its organization's overage cap, with the basics",
                     "value": {
                       "domain": "example.com",
                       "is_registered": true,
@@ -2974,7 +2946,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200` with the core fields and\n`cap_reached` `true`, and a burst past it pays the free plan's rate limit.\n",
+            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200` with the basics and\n`cap_reached` `true`, and a burst past it pays the free plan's rate limit.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -3064,7 +3036,7 @@
           "Lookup"
         ],
         "summary": "Batch",
-        "description": "Up to 1000 addresses, AS numbers and domains in one call, each answered exactly as its own\nlookup would be and each counted as one lookup. Answers and failures are keyed by the string you sent, in\nthe order you sent them; duplicates collapse. Needs a paid plan: a batch of one item is answered as the\nlookup it is on any plan, and charged as that lookup is. An overage cap reached part way through answers\nthe remaining items with the core fields and `cap_reached` `true`, in `results`.\n",
+        "description": "Up to 1000 addresses, AS numbers and domains in one call, each answered exactly as its own\nlookup would be and each counted as one lookup. Answers and failures are keyed by the string you sent, in\nthe order you sent them; duplicates collapse. Needs a paid plan: a batch of one item is answered as the\nlookup it is on any plan, and charged as that lookup is. An overage cap reached part way through answers\nthe remaining items with the basics and `cap_reached` `true`, in `results`.\n",
         "requestBody": {
           "required": true,
           "content": {
@@ -3231,7 +3203,7 @@
                     }
                   },
                   "failures": {
-                    "summary": "An AS answered past the overage cap with the core fields, and a domain our data could not answer",
+                    "summary": "An AS answered past the overage cap with the basics, and a domain our data could not answer",
                     "value": {
                       "results": {
                         "AS9009": {
@@ -3458,7 +3430,7 @@
         "description": "Answers what the presented key is, what plan is behind it, and what has\nbeen spent against that plan's allowance in the current window.\n",
         "responses": {
           "200": {
-            "description": "The key's entitlements and consumption. On the free plan, Free,\nusage is the UTC day's lookups answered with every field, against\nits daily limit, and no hard limit, since nothing stops a lookup past\nit: its core fields have no cap. The daily limit is on the pricing\npage, never fixed here.\n",
+            "description": "The key's entitlements and consumption. On the free plan, Free,\nusage is the UTC day's lookups answered with every field, against\nits daily limit, and no hard limit, since nothing stops a lookup past\nit: the basics have no cap. The daily limit is on the pricing\npage, never fixed here.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -4980,11 +4952,11 @@
           },
           "trial_expired": {
             "type": "boolean",
-            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the core fields."
+            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics."
           },
           "cap_reached": {
             "type": "boolean",
-            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the core fields. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
+            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
           }
         },
         "required": [
@@ -4997,9 +4969,7 @@
           "relay",
           "location",
           "asn",
-          "company",
-          "hostname",
-          "abuse"
+          "hostname"
         ],
         "description": "What every database says about one address."
       },
@@ -5052,7 +5022,7 @@
           },
           "hits_days_pct": {
             "type": "integer",
-            "description": "On what share of the window's days, in percent."
+            "description": "The highest share of the window's days, in percent, on which any one proxy pool saw\nit: an address several pools share reads its busiest pool's share, not the days they\nsaw it on together.\n"
           },
           "providers_num": {
             "type": "integer",
@@ -5601,7 +5571,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "Who uses the address."
+            "description": "Who uses the address. On a paid plan or a free key's full answers."
           },
           "domain": {
             "type": "string",
@@ -5627,7 +5597,7 @@
         "properties": {
           "email": {
             "type": "string",
-            "description": "Where to report abuse from the address."
+            "description": "Where to report abuse from the address. On a paid plan or a free key's full answers."
           },
           "name": {
             "type": "string",
@@ -5911,11 +5881,11 @@
           },
           "trial_expired": {
             "type": "boolean",
-            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the core fields."
+            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics."
           },
           "cap_reached": {
             "type": "boolean",
-            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the core fields. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
+            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
           }
         },
         "required": [
@@ -6044,11 +6014,11 @@
           },
           "trial_expired": {
             "type": "boolean",
-            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the core fields."
+            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics."
           },
           "cap_reached": {
             "type": "boolean",
-            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the core fields. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
+            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
           }
         },
         "required": [
@@ -6613,7 +6583,7 @@
             "type": "integer",
             "format": "int64",
             "nullable": true,
-            "description": "Where full answers stop: past it, a paid key is answered with\nthe core fields and `cap_reached: true`, uncharged, until the\nwindow ends or the cap is raised. `null` means never, which is the\nnormal state of an uncapped paid plan and is not the same as zero.\nAbove the quota and below this, requests are served and billed as\noverage.\n"
+            "description": "Where full answers stop: past it, a paid key is answered with\nthe basics and `cap_reached: true`, uncharged, until the\nwindow ends or the cap is raised. `null` means never, which is the\nnormal state of an uncapped paid plan and is not the same as zero.\nAbove the quota and below this, requests are served and billed as\noverage.\n"
           },
           "window_start": {
             "type": "string",

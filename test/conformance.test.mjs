@@ -94,13 +94,14 @@ test('every lookup fixture reports exactly the members it did not cover', async 
 });
 
 // The members a paid plan adds inside an object every plan is served (`location.city`)
-// are as absent from an Unlimited answer as a whole dataset is, and named by path.
-test('an Unlimited answer names every gated member as not covered, nested ones by path', async () => {
-    const { structuredContent: { coverage } } = await lookedUp(lookupCase('unlimited-answer'));
+// are as absent from a free answer as a whole dataset is, and named by path.
+test('a free answer names every gated member as not covered, nested ones by path', async () => {
+    const { structuredContent: { coverage } } = await lookedUp(lookupCase('free-answer'));
 
     assert.deepEqual(coverage.not_included, [...LOOKUP_GATED_MEMBERS]);
     assert.ok(coverage.not_included.includes('location.city'));
     assert.ok(coverage.not_included.includes('is_vpn'));
+    assert.ok(coverage.not_included.includes('company') && coverage.not_included.includes('abuse'));
     assert.ok(coverage.included.includes('location') && coverage.included.includes('is_tor'));
     assert.match(coverage.note, /not a negative result/);
     assert.match(coverage.note, /the address was never checked/);
@@ -114,8 +115,8 @@ test('a paid answer that found nothing reports full coverage, not absence', asyn
     }
 });
 
-test('an AS or domain answer on Unlimited says which it was', async () => {
-    for (const [name, subject] of [['asn-unlimited-answer', 'AS'], ['domain-unlimited-answer', 'domain']]) {
+test('a free AS or domain answer says which it was', async () => {
+    for (const [name, subject] of [['asn-free-answer', 'AS'], ['domain-free-answer', 'domain']]) {
         const { structuredContent: { coverage } } = await lookedUp(lookupCase(name));
         assert.ok(coverage.not_included.length > 0, name);
         assert.match(coverage.note, new RegExp(`the ${subject} was never checked`), name);
@@ -125,7 +126,7 @@ test('an AS or domain answer on Unlimited says which it was', async () => {
 // trial_expired says which answer a free-plan key got, so it is neither a dataset
 // covered nor one left out, and the result carries it verbatim.
 test("a free-plan key's full answer reports full coverage and keeps trial_expired", async () => {
-    const { structuredContent: { result, coverage } } = await lookedUp(lookupCase('trial-full-answer'));
+    const { structuredContent: { result, coverage } } = await lookedUp(lookupCase('free-key-full-answer'));
 
     assert.equal(result.trial_expired, false);
     assert.ok(!coverage.included.includes('trial_expired'));
@@ -134,7 +135,7 @@ test("a free-plan key's full answer reports full coverage and keeps trial_expire
 });
 
 test("a free-plan key's spent full answers say so beside what was not covered", async () => {
-    const { structuredContent: { result, coverage } } = await lookedUp(lookupCase('trial-expired-answer'));
+    const { structuredContent: { result, coverage } } = await lookedUp(lookupCase('free-key-basics-answer'));
 
     assert.equal(result.trial_expired, true);
     assert.ok(!coverage.included.includes('trial_expired'));
@@ -146,7 +147,7 @@ test("a free-plan key's spent full answers say so beside what was not covered", 
     assert.match(coverage.note, /not a negative result/);
 });
 
-// cap_reached says a paid key's answer turned to Unlimited's at its organization's overage
+// cap_reached says a paid key's answer turned to the basics at its organization's overage
 // cap, so like trial_expired it is neither covered nor left out, and the note says why the
 // fields are missing.
 test('an answer past the overage cap says so beside what was not covered', async () => {
@@ -176,7 +177,7 @@ test('a paid answer below the overage cap reports full coverage and keeps cap_re
 });
 
 test('the note reaches a client that only renders content', async () => {
-    const out = await lookedUp(lookupCase('unlimited-answer'));
+    const out = await lookedUp(lookupCase('free-answer'));
 
     assert.equal(out.content[0].type, 'text');
     assert.ok(out.content[0].text.includes(out.structuredContent.coverage.note));
@@ -223,7 +224,7 @@ test('a bogon is answered in the full documented shape', async () => {
 // A server listening on :: logs every IPv4 visitor as ::ffff:a.b.c.d, and a model triaging that
 // log passes the form on: it must find each answer under the address it passed.
 test('an IPv4-mapped address is the IPv4 address it carries, keyed as passed', async () => {
-    const stub = lookupServing({ ...lookupCase('unlimited-answer').body, ip: '8.8.8.8' });
+    const stub = lookupServing({ ...lookupCase('free-answer').body, ip: '8.8.8.8' });
     const tools = toolsFor(stub.fetch);
     for (const c of data.ipv4Mapped) {
         stub.state.paths.length = 0;
@@ -283,16 +284,16 @@ test('a value the API adds to a list comes back as served, and only a closed lis
 });
 
 test('batch coverage comes from a served answer, never from a bogon', async () => {
-    const unlimited = lookupCase('unlimited-answer');
-    const out = await toolsFor(lookupServing(unlimited.body).fetch).get('lookup_ips')
-        .handler({ ips: ['10.0.0.1', unlimited.target] });
+    const free = lookupCase('free-answer');
+    const out = await toolsFor(lookupServing(free.body).fetch).get('lookup_ips')
+        .handler({ ips: ['10.0.0.1', free.target] });
 
     assert.deepEqual(out.structuredContent.coverage.not_included, [...LOOKUP_GATED_MEMBERS],
         'the bogon\'s full shape must not be read as full plan coverage');
     assert.equal(Object.keys(out.structuredContent.results).length, 2);
 });
 
-// An overage cap reached part way through a batch answers the rest with Unlimited's fields.
+// An overage cap reached part way through a batch answers the rest with the basics.
 // The full answer comes first, so reading coverage off it would call every field checked.
 test('a batch the overage cap closes part way through reports its narrowest answer', async () => {
     const paid = { ...lookupCase('paid-full-shape').body, ip: '1.1.1.1' };

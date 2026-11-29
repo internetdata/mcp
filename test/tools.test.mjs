@@ -31,12 +31,12 @@ const TOOL_NAMES = [
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
 
-// An Unlimited answer from the shared corpus, re-addressed: the client SDK refuses an
+// A free answer from the shared corpus, re-addressed: the client SDK refuses an
 // answer missing a member every plan is served, so a stub cannot serve less.
-const UNLIMITED = data.lookup.find((c) => c.name === 'unlimited-answer').body;
+const FREE = data.lookup.find((c) => c.name === 'free-answer').body;
 
 function answerFor(ip, extra = {}) {
-    return { ...UNLIMITED, ip: ip, ...extra };
+    return { ...FREE, ip: ip, ...extra };
 }
 
 // One family, both standings, so a fixture cannot be tuned to a single shape.
@@ -430,8 +430,8 @@ const ENTITLEMENT_BODY = {
 test('each lookup calls its own route', async () => {
     const bodies = {
         '/9.9.9.9': answerFor('9.9.9.9'),
-        '/asn/9009': data.lookup.find((c) => c.name === 'asn-unlimited-answer').body,
-        '/domain/example.com': data.lookup.find((c) => c.name === 'domain-unlimited-answer').body,
+        '/asn/9009': data.lookup.find((c) => c.name === 'asn-free-answer').body,
+        '/domain/example.com': data.lookup.find((c) => c.name === 'domain-free-answer').body,
         '/api/v1/entitlement': ENTITLEMENT_BODY,
     };
     const paths = [];
@@ -949,10 +949,10 @@ test('every tool that answers with coverage says to read its note', () => {
 test('no lookup states which plan answers which field', () => {
     for (const name of ['lookup_ip', 'lookup_ips', 'lookup_asn', 'lookup_domain']) {
         const described = byName(serving({}).fetch).get(name).tool.description;
-        assert.doesNotMatch(described, /Unlimited/, `${name}: no plan's column`);
+        assert.doesNotMatch(described, /Unlimited|\bFree\b/, `${name}: no plan's column`);
         assert.doesNotMatch(described, /every field/i, `${name}: no paid column`);
         assert.doesNotMatch(described, /\b(?:free|paid) plan,? answers/i, `${name}: no plan's fields`);
-        assert.doesNotMatch(described, /keyless/i, `${name}: the plan is Unlimited, never "keyless"`);
+        assert.doesNotMatch(described, /keyless/i, `${name}: the plan is Free, never "keyless"`);
     }
 });
 
