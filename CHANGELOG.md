@@ -2,6 +2,14 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.0.0 - 2026-11-29
+
+### Breaking changes
+
+- A capped lookup is a tool error that carries the basics: once your organization's lookups with every field are used up, lookup_ip, lookup_asn and lookup_domain return quota_exceeded with those basics as `result`, and in lookup_ips that address's entry is the error, while the rest of the list is answered ([`aced15b`](https://github.com/internetdata/mcp/commit/aced15be9a62a43dc6f33170bd9b12b78a50450d))
+- trial_expired leaves every answer: cap_reached alone says whether an answer to a key has every field ([`aced15b`](https://github.com/internetdata/mcp/commit/aced15be9a62a43dc6f33170bd9b12b78a50450d))
+- Needs @internetdata/internetdata 3 ([`aced15b`](https://github.com/internetdata/mcp/commit/aced15be9a62a43dc6f33170bd9b12b78a50450d))
+
 ## 3.8.4 - 2026-11-29
 
 ### Fixes
