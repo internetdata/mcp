@@ -160,6 +160,11 @@ const CAPPED_MESSAGE = 'This organization\'s lookups with every field are used u
     + 'checked, and its absence is no negative result. Tell the user, rather than answering from the '
     + 'basics as if they were the whole answer.';
 
+// A capped address in `lookup_ips`, which carries no basics: they would repeat the result schema
+// inside this tool's output schema, 25 KB of every client's `tools/list`, for one error.
+const CAPPED_ENTRY = 'the organization\'s lookups with every field are used, so this address was not '
+    + 'answered in full';
+
 // What `lookup_ips` answers in place of a result for an address that failed. It
 // is this package's own shape - the client SDK's classification of the failure,
 // not the wire's `{status, error}` - so it is declared here in full rather than
@@ -178,11 +183,6 @@ const ENTRY_ERROR_SCHEMA = {
                 message: { type: 'string' },
             },
             required: ['kind', 'message'],
-        },
-        result: {
-            ...LOOKUP_RESULT_SCHEMA,
-            description: 'Present only when `error.kind` is `quota_exceeded`: the basics the API answered '
-                + 'once the organization\'s lookups with every field were used up. Not a full answer.',
         },
     },
     required: ['error'],
@@ -365,27 +365,23 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
     // would vanish from the answer. fromEntries defines every address as a key of its own.
     const results: [string, unknown][] = [];
     const served: Record<string, unknown>[] = [];
-    let capped = false;
     for (const [addr, answer] of answers) {
         const failed = asClientError(answer);
         if (failed !== undefined) {
-            const basics = cappedBasics(failed);
-            capped ||= basics !== undefined;
-            results.push([addr, { error: { kind: failed.kind, message: entryMessage(failed, single) },
-                ...(basics && { result: basics }) }]);
+            results.push([addr, { error: { kind: failed.kind, message: entryMessage(failed, single) } }]);
             continue;
         }
         const body = wireBody(answer as Result);
         results.push([addr, body]);
         served.push(body);
     }
-    return ok({ results: Object.fromEntries(results), coverage: batchCoverage(served, capped) });
+    return ok({ results: Object.fromEntries(results), coverage: batchCoverage(served) });
 }
 
-/** What a failed address's entry says: a capped one what its basics are, a refused batch how to pass one. */
+/** A failed address's message: a capped one not answered in full, a refused batch how to pass one. */
 function entryMessage(failed: ClientError, single: boolean): string {
     if (cappedBasics(failed) !== undefined) {
-        return CAPPED_MESSAGE;
+        return CAPPED_ENTRY;
     }
     if (!single && failed.status === 402) {
         return `${failed.message}. With this key, pass at most ${FREE_SINGLE_LOOKUPS} addresses at a time, `

@@ -289,12 +289,12 @@ test("a free-plan key's single lookup past the day's full answers is that addres
     const out = await batch.handler({ ips: ['9.9.9.1', '9.9.9.2'] });
 
     assert.equal(out.isError, undefined, 'one capped address must not fail the batch');
-    const { results, coverage } = out.structuredContent;
+    const { results } = out.structuredContent;
     assert.equal(results['9.9.9.1'].cap_reached, false);
-    assert.equal(results['9.9.9.2'].error.kind, 'quota_exceeded');
-    assert.match(results['9.9.9.2'].error.message, /lookups with every field are used up/);
-    assert.deepEqual(results['9.9.9.2'].result, answerFor('9.9.9.2', { cap_reached: true }));
-    assert.match(coverage.note, /`quota_exceeded` is not one of the answers/);
+    assert.deepEqual(results['9.9.9.2'], { error: {
+        kind: 'quota_exceeded',
+        message: 'the organization\'s lookups with every field are used, so this address was not answered in full',
+    } });
     assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));
 });
 

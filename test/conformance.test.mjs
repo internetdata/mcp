@@ -294,9 +294,10 @@ test('batch coverage comes from a served answer, never from a bogon', async () =
     assert.equal(Object.keys(out.structuredContent.results).length, 2);
 });
 
-// A capped entry is that address's error, carrying its basics, and the rest of the batch is
-// answered. The lists describe the answers alone, and the note keeps the capped entries out.
-test('a capped batch entry is an error carrying its basics, and the batch returns', async () => {
+// A capped entry is that address's error, and the rest of the batch is answered. It carries no
+// basics, whose schema would repeat the result's in the tool's output schema, and the lists describe
+// the answers alone.
+test('a capped batch entry is that address\'s error, and the batch returns', async () => {
     for (const c of data.batch.filter((x) => x.expect.errorRaises !== undefined)) {
         const full = { ...lookupCase('paid-full-shape').body };
         const stub = lookupServing(full);
@@ -320,11 +321,13 @@ test('a capped batch entry is an error carrying its basics, and the batch return
             assert.equal(out.isError, undefined, where);
             assert.deepEqual(Object.keys(results), c.expect.keys, where);
             for (const [addr, raises] of Object.entries(c.expect.errorRaises)) {
-                assertCapped(results[addr].error, raises, `${where}: ${addr}`);
-                assert.deepEqual(results[addr].result, c.serve[addr], `${where}: ${addr} carries its basics`);
+                const { error } = results[addr];
+                assert.deepEqual(Object.keys(results[addr]), ['error'], `${where}: ${addr} is an error alone`);
+                assert.equal(error.kind, raises.kind, `${where}: ${addr}`);
+                assert.match(error.message, /lookups with every field are used, so this address was not answered in full/,
+                    `${where}: ${addr}`);
             }
             assert.deepEqual(coverage.not_included, [], `${where}: the lists are the full answers'`);
-            assert.match(coverage.note, /`quota_exceeded` is not one of the answers/, where);
         }
         assert.equal(stub.state.calls, c.expect.httpRequests, c.name);
     }

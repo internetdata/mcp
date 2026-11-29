@@ -66,9 +66,6 @@ const NOTE_UNKNOWN = 'No served answer was available to derive coverage from, so
 const NOTE_MIXED = 'The answers in this batch do not all carry the same fields, and these lists are the '
     + 'narrowest answer\'s.';
 
-const NOTE_CAPPED_ENTRIES = 'An entry whose error is `quota_exceeded` is not one of the answers these lists '
-    + 'describe: it holds the basics in its own `result`, and what it leaves out was never checked.';
-
 /**
  * Derives coverage from the answer body alone.
  *
@@ -103,15 +100,9 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
  * carry no shape at all. With neither available there is nothing honest to say,
  * which is what `NOTE_UNKNOWN` says. Should the served answers differ, reading the
  * widest one would call every field checked, so the narrowest one speaks for the
- * batch and `NOTE_MIXED` says the answers differ. A capped entry is an error
- * holding the basics, so `capped` adds a sentence keeping those out of the lists.
+ * batch and `NOTE_MIXED` says the answers differ.
  */
-export function batchCoverage(bodies: Record<string, unknown>[], capped = false): Coverage {
-    const coverage = narrowestCoverage(bodies);
-    return capped ? { ...coverage, note: `${coverage.note} ${NOTE_CAPPED_ENTRIES}` } : coverage;
-}
-
-function narrowestCoverage(bodies: Record<string, unknown>[]): Coverage {
+export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
     const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => coverageOf(b));
     if (answered.length === 0) {
         return { included: [], not_included: [], note: NOTE_UNKNOWN };
