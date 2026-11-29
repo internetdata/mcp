@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 3.8.4 - 2026-11-29
+
+### Fixes
+
+- Read a lookup answered without a company or abuse contact, and name both when it is ([`2b82ca5`](https://github.com/internetdata/mcp/commit/2b82ca5855b095d78e70cf4555c4069b70cffe44))
+- README and coverage notes: a lookup with no key answers the basics, and the company and abuse contact are paid ([`f6089a2`](https://github.com/internetdata/mcp/commit/f6089a29aeadaaf5a3aa323f2589cd16090cb3ae))
+
 ## 3.8.3 - 2026-11-28
 
 ### Fixes
