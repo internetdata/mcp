@@ -216,7 +216,7 @@ test('every lookup fixture validates against the published outputSchema', async 
     const ajv = validator();
     const tools = { lookup: 'lookup_ip', lookupAsn: 'lookup_asn', lookupDomain: 'lookup_domain' };
     const args = { lookup: 'ip', lookupAsn: 'asn', lookupDomain: 'domain' };
-    for (const c of data.lookup) {
+    for (const c of data.lookup.filter((x) => x.expect.raises === undefined)) {
         const def = byName(serving(c.body, c.status).fetch).get(tools[c.call]);
         const validate = ajv.compile(def.tool.outputSchema);
         const out = await def.handler({ [args[c.call]]: c.target });
@@ -244,8 +244,9 @@ test('a bogon answer also validates, and declares every member it carries', asyn
 });
 
 // What the API answers a free-plan key: a batch of two or more refused with a 402,
-// and a single lookup answered.
-function trialServer(calls) {
+// and a single lookup answered, with the basics and cap_reached for each address in
+// `capped`, past the organization's lookups with every field for the day.
+function freeServer(calls, capped = []) {
     return async (input) => {
         const { pathname: path, search } = new URL(input.url);
         calls.push(`${input.method} ${path}${search}`);
@@ -254,7 +255,8 @@ function trialServer(calls) {
                 status: 402, headers: { 'content-type': 'application/json' },
             });
         }
-        return new Response(JSON.stringify(answerFor(path.slice(1), { trial_expired: true })), {
+        const ip = path.slice(1);
+        return new Response(JSON.stringify(answerFor(ip, { cap_reached: capped.includes(ip) })), {
             status: 200, headers: { 'content-type': 'application/json' },
         });
     };
@@ -262,7 +264,7 @@ function trialServer(calls) {
 
 test("a free-plan key's short list is looked up one address at a time", async () => {
     const calls = [];
-    const batch = toolsFor(trialServer(calls)).find((d) => d.tool.name === 'lookup_ips');
+    const batch = toolsFor(freeServer(calls)).find((d) => d.tool.name === 'lookup_ips');
     const ips = ['9.9.9.1', '9.9.9.2', '10.0.0.1'];
 
     const out = await batch.handler({ ips: ips });
@@ -272,15 +274,33 @@ test("a free-plan key's short list is looked up one address at a time", async ()
     assert.deepEqual(Object.keys(results), ips);
     for (const ip of ['9.9.9.1', '9.9.9.2']) {
         assert.equal(results[ip].ip, ip);
-        assert.equal(results[ip].trial_expired, true, `${ip} is the single lookup's answer`);
+        assert.equal(results[ip].cap_reached, false, `${ip} is the single lookup's answer`);
     }
     assert.equal(results['10.0.0.1'].is_bogon, true);
     assert.deepEqual(calls, ['POST /batch', 'GET /9.9.9.1', 'GET /9.9.9.2']);
 });
 
+test("a free-plan key's single lookup past the day's full answers is that address's error", async () => {
+    const ajv = validator();
+    const calls = [];
+    const batch = toolsFor(freeServer(calls, ['9.9.9.2'])).find((d) => d.tool.name === 'lookup_ips');
+    const validate = ajv.compile(batch.tool.outputSchema);
+
+    const out = await batch.handler({ ips: ['9.9.9.1', '9.9.9.2'] });
+
+    assert.equal(out.isError, undefined, 'one capped address must not fail the batch');
+    const { results, coverage } = out.structuredContent;
+    assert.equal(results['9.9.9.1'].cap_reached, false);
+    assert.equal(results['9.9.9.2'].error.kind, 'quota_exceeded');
+    assert.match(results['9.9.9.2'].error.message, /lookups with every field are used up/);
+    assert.deepEqual(results['9.9.9.2'].result, answerFor('9.9.9.2', { cap_reached: true }));
+    assert.match(coverage.note, /`quota_exceeded` is not one of the answers/);
+    assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));
+});
+
 test("a free-plan key's long list keeps the refusal, and says what to pass instead", async () => {
     const calls = [];
-    const batch = toolsFor(trialServer(calls)).find((d) => d.tool.name === 'lookup_ips');
+    const batch = toolsFor(freeServer(calls)).find((d) => d.tool.name === 'lookup_ips');
     const ips = Array.from({ length: 11 }, (_, i) => `9.9.9.${i + 1}`);
 
     const out = await batch.handler({ ips: ips });
@@ -354,7 +374,7 @@ test("lookup_ips sends each address's agent with the batch", async () => {
 
 test("a free-plan key's single lookups carry each address's agent", async () => {
     const calls = [];
-    const batch = toolsFor(trialServer(calls)).find((d) => d.tool.name === 'lookup_ips');
+    const batch = toolsFor(freeServer(calls)).find((d) => d.tool.name === 'lookup_ips');
 
     await batch.handler({ ips: ['9.9.9.1', '9.9.9.2'], user_agents: { '9.9.9.1': 'curl/8.14.1' } });
 
@@ -363,7 +383,7 @@ test("a free-plan key's single lookups carry each address's agent", async () => 
 
 test('an agent for an address not in ips is refused by name, before any request', async () => {
     const calls = [];
-    const batch = toolsFor(trialServer(calls)).find((d) => d.tool.name === 'lookup_ips');
+    const batch = toolsFor(freeServer(calls)).find((d) => d.tool.name === 'lookup_ips');
 
     const out = await batch.handler({ ips: ['9.9.9.1'], user_agents: { '9.9.9.1 ': 'curl/8.14.1' } });
 

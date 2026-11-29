@@ -120,9 +120,7 @@ Each lookup comes back with a `coverage` block beside it:
 
 This matters more here than in a normal client library. A field missing from a result means your plan doesn't include it, never "we checked and found nothing" - and a model reading the result on its own will otherwise treat the absence as a negative answer. `coverage` states the difference explicitly so it can't. A paid field inside an object every plan gets, such as `location.city`, is named by its path.
 
-An answer to a key on the free plan also carries `trial_expired`: false while it has every field, and true once its organization's answers with every field are spent for the UTC day and the answer has the basics, which `coverage.note` then says.
-
-An answer to a key on a paid plan carries `cap_reached` instead: false while it has every field, and true once its organization's overage cap is reached and the answer has the basics, unbilled, which `coverage.note` says too. Raising or removing the cap in Billing turns it false again. The API never answers a reached cap with an error, and in `lookup_ips` a cap reached part way through answers the rest of the list this way, so `coverage` then gives the narrowest answer's lists and says the answers differ.
+An answer to a key carries `cap_reached`, false while it has every field. Once your organization's lookups with every field are used up, the API answers with the basics and `cap_reached: true`, and the tool returns that as an error, `quota_exceeded`, not as a result, so your assistant tells you rather than answering from the basics as if they were the whole answer. The error's text carries those basics as `result`. In `lookup_ips`, each such address's entry is that error with its basics as `result`, and the rest of the list is answered as usual.
 
 ## Two spellings of a database ID
 

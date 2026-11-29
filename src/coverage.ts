@@ -64,8 +64,10 @@ const NOTE_UNKNOWN = 'No served answer was available to derive coverage from, so
     + 'nothing about which datasets the plan covers.';
 
 const NOTE_MIXED = 'The answers in this batch do not all carry the same fields, and these lists are the '
-    + 'narrowest answer\'s: one marked `cap_reached: true` or `trial_expired: true` has only the core '
-    + 'fields, while the others have every field.';
+    + 'narrowest answer\'s.';
+
+const NOTE_CAPPED_ENTRIES = 'An entry whose error is `quota_exceeded` is not one of the answers these lists '
+    + 'describe: it holds the basics in its own `result`, and what it leaves out was never checked.';
 
 /**
  * Derives coverage from the answer body alone.
@@ -82,18 +84,8 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
     const notIncluded = gated.filter((m) => !served(body, m));
     let note = NOTE_FULL;
     if (notIncluded.length > 0) {
-        let lead = 'The fields in not_included were not returned, because this API key\'s plan does not '
-            + 'include them.';
-        if (body['trial_expired'] === true) {
-            lead = 'This key is on the free plan, and its organization\'s answers with every field are '
-                + 'spent for today, so this answer has the basics and the fields in not_included '
-                + 'were not returned. A new UTC day brings them back.';
-        } else if (body['cap_reached'] === true) {
-            lead = 'This key\'s organization has reached the overage cap it set on its paid plan, so this '
-                + 'answer has the basics, unbilled, and the fields in not_included were not returned. '
-                + 'Raising or removing the cap in Billing brings them back.';
-        }
-        note = `${lead} Their absence is not a negative result: ${subject} was never checked against those `
+        note = 'The fields in not_included were not returned, because this API key\'s plan does not include '
+            + `them. Their absence is not a negative result: ${subject} was never checked against those `
             + 'datasets. Do not state or imply, on the basis of a field missing from this result, '
             + `${misreading}.`;
     }
@@ -109,13 +101,17 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
  * A bogon is answered locally in the widest shape, so reading coverage off one
  * would report every dataset as covered whatever the plan actually buys. Errors
  * carry no shape at all. With neither available there is nothing honest to say,
- * which is what `NOTE_UNKNOWN` says. Served answers can differ: an overage cap
- * reached part way through a batch answers the rest with the basics, and
- * a free-plan key's full answers for the day can run out between its single lookups. Reading
- * the widest one would call every field checked, so the narrowest one speaks for
- * the batch and `NOTE_MIXED` says the answers differ.
+ * which is what `NOTE_UNKNOWN` says. Should the served answers differ, reading the
+ * widest one would call every field checked, so the narrowest one speaks for the
+ * batch and `NOTE_MIXED` says the answers differ. A capped entry is an error
+ * holding the basics, so `capped` adds a sentence keeping those out of the lists.
  */
-export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
+export function batchCoverage(bodies: Record<string, unknown>[], capped = false): Coverage {
+    const coverage = narrowestCoverage(bodies);
+    return capped ? { ...coverage, note: `${coverage.note} ${NOTE_CAPPED_ENTRIES}` } : coverage;
+}
+
+function narrowestCoverage(bodies: Record<string, unknown>[]): Coverage {
     const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => coverageOf(b));
     if (answered.length === 0) {
         return { included: [], not_included: [], note: NOTE_UNKNOWN };

@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.11.28"
+    "version": "2026.11.29"
   },
   "servers": [
     {
@@ -1360,7 +1360,7 @@
                         "total": 0,
                         "domains": []
                       },
-                      "trial_expired": false
+                      "cap_reached": false
                     }
                   },
                   "freeKeyCore": {
@@ -1394,7 +1394,7 @@
                         "rpki_status": "not_found"
                       },
                       "hostname": "",
-                      "trial_expired": true
+                      "cap_reached": true
                     }
                   },
                   "paid": {
@@ -4950,13 +4950,9 @@
             ],
             "description": "When the request sent `user_agent`, with every field, the agent it names and whether this address bears it out. Absent otherwise."
           },
-          "trial_expired": {
-            "type": "boolean",
-            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics."
-          },
           "cap_reached": {
             "type": "boolean",
-            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
+            "description": "On every answer to a key, and on no other: `false` while the answer has every field, `true` once its organization's allowance is used and the answer has the basics: a free-plan key's full answers for the UTC day, or a paid key's quota or overage cap. A paid key's lookups answered past it are not billed, and raising or removing the cap in Billing turns it `false` again."
           }
         },
         "required": [
@@ -5879,13 +5875,9 @@
           "hosted_domains": {
             "$ref": "#/components/schemas/AsnHostedDomains"
           },
-          "trial_expired": {
-            "type": "boolean",
-            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics."
-          },
           "cap_reached": {
             "type": "boolean",
-            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
+            "description": "On every answer to a key, and on no other: `false` while the answer has every field, `true` once its organization's allowance is used and the answer has the basics: a free-plan key's full answers for the UTC day, or a paid key's quota or overage cap. A paid key's lookups answered past it are not billed, and raising or removing the cap in Billing turns it `false` again."
           }
         },
         "required": [
@@ -6012,13 +6004,9 @@
           "backlinks": {
             "$ref": "#/components/schemas/DomainBacklinks"
           },
-          "trial_expired": {
-            "type": "boolean",
-            "description": "On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics."
-          },
           "cap_reached": {
             "type": "boolean",
-            "description": "On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again."
+            "description": "On every answer to a key, and on no other: `false` while the answer has every field, `true` once its organization's allowance is used and the answer has the basics: a free-plan key's full answers for the UTC day, or a paid key's quota or overage cap. A paid key's lookups answered past it are not billed, and raising or removing the cap in Billing turns it `false` again."
           }
         },
         "required": [

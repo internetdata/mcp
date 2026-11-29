@@ -29,12 +29,12 @@ const lookup = schema('LookupResponse');
 const asnLookup = schema('AsnLookupResponse');
 const domainLookup = schema('DomainLookupResponse');
 
-// Members that mark an answer rather than report on a dataset. `trial_expired` is on
-// a free-plan key's answers only and `cap_reached` on a paid key's only, so neither is
-// something a plan covers nor something whose absence means anything: both stay out
+// Members that mark an answer rather than report on a dataset. `cap_reached` is on
+// every answer to a key and says whether it has every field, so it is neither
+// something a plan covers nor something whose absence means anything: it stays out
 // of every coverage list. Checked against the spec, so a rename there fails this
 // script rather than quietly turning a marker into a dataset.
-const markers = ['trial_expired', 'cap_reached'];
+const markers = ['cap_reached'];
 const ip = coverageMembers('LookupResponse', lookup, '/{ip}');
 const asn = coverageMembers('AsnLookupResponse', asnLookup, '/asn/{asn}');
 const domain = coverageMembers('DomainLookupResponse', domainLookup, '/domain/{domain}');

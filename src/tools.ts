@@ -101,7 +101,7 @@ const DOMAIN_INPUT = z.strictObject({
 // instead, which a free-plan key may do; past it every address keeps the refusal,
 // since a caller with that long a list wants a paid plan rather than as many
 // single lookups.
-const TRIAL_SINGLE_LOOKUPS = 10;
+const FREE_SINGLE_LOOKUPS = 10;
 
 // How many entries of each long list lookup_asn answers. A big AS announces thousands of prefixes (AS16509's
 // answer is 9 MB, AS9009's 2 MB), past the official Python MCP SDK's 1 MiB limit on a streamed response and past
@@ -152,6 +152,14 @@ const DOWNLOADS_INPUT = z.strictObject({
         + `the API defaults to ${DOWNLOADS_LIMIT_DEFAULT}.`),
 });
 
+// What a capped lookup tells the model, in place of the answer it would read as whole. The
+// organization's allowance is a free key's day or a paid key's quota or cap, so it names no
+// figure and no plan.
+const CAPPED_MESSAGE = 'This organization\'s lookups with every field are used up, so the API answered '
+    + 'with the basics alone, in `result`. It is not a full answer: a field missing from it was never '
+    + 'checked, and its absence is no negative result. Tell the user, rather than answering from the '
+    + 'basics as if they were the whole answer.';
+
 // What `lookup_ips` answers in place of a result for an address that failed. It
 // is this package's own shape - the client SDK's classification of the failure,
 // not the wire's `{status, error}` - so it is declared here in full rather than
@@ -170,6 +178,11 @@ const ENTRY_ERROR_SCHEMA = {
                 message: { type: 'string' },
             },
             required: ['kind', 'message'],
+        },
+        result: {
+            ...LOOKUP_RESULT_SCHEMA,
+            description: 'Present only when `error.kind` is `quota_exceeded`: the basics the API answered '
+                + 'once the organization\'s lookups with every field were used up. Not a full answer.',
         },
     },
     required: ['error'],
@@ -237,7 +250,7 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
                     + 'agents such a log claims, pass `user_agents`, one `User-Agent` per address, and each '
                     + 'answer says whether its address bears its agent out. A batch needs '
                     + 'a key on a paid plan: with a key on the free plan, a list of up to '
-                    + `${TRIAL_SINGLE_LOOKUPS} addresses is looked up one address at a time instead, `
+                    + `${FREE_SINGLE_LOOKUPS} addresses is looked up one address at a time instead, `
                     + 'and a longer one comes back refused. An address that fails carries its error in '
                     + 'place of a result rather than failing the batch. '
                     + 'Always read `coverage.note` before concluding anything from a field that is not in '
@@ -341,7 +354,7 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
 
     const answers: Map<string, unknown> = await ctx.client.lookupBatch(ips, { userAgents: agents });
     const refused = [...answers.keys()].filter((addr) => asClientError(answers.get(addr))?.status === 402);
-    const single = refused.length <= TRIAL_SINGLE_LOOKUPS;
+    const single = refused.length <= FREE_SINGLE_LOOKUPS;
     if (single) {
         for (const addr of refused) {
             answers.set(addr, await lookupOne(ctx, addr, agents.get(addr)));
@@ -352,22 +365,33 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
     // would vanish from the answer. fromEntries defines every address as a key of its own.
     const results: [string, unknown][] = [];
     const served: Record<string, unknown>[] = [];
+    let capped = false;
     for (const [addr, answer] of answers) {
         const failed = asClientError(answer);
         if (failed !== undefined) {
-            let message = failed.message;
-            if (!single && failed.status === 402) {
-                message += `. With this key, pass at most ${TRIAL_SINGLE_LOOKUPS} addresses at a time, `
-                    + 'which are looked up one at a time.';
-            }
-            results.push([addr, { error: { kind: failed.kind, message: message } }]);
+            const basics = cappedBasics(failed);
+            capped ||= basics !== undefined;
+            results.push([addr, { error: { kind: failed.kind, message: entryMessage(failed, single) },
+                ...(basics && { result: basics }) }]);
             continue;
         }
         const body = wireBody(answer as Result);
         results.push([addr, body]);
         served.push(body);
     }
-    return ok({ results: Object.fromEntries(results), coverage: batchCoverage(served) });
+    return ok({ results: Object.fromEntries(results), coverage: batchCoverage(served, capped) });
+}
+
+/** What a failed address's entry says: a capped one what its basics are, a refused batch how to pass one. */
+function entryMessage(failed: ClientError, single: boolean): string {
+    if (cappedBasics(failed) !== undefined) {
+        return CAPPED_MESSAGE;
+    }
+    if (!single && failed.status === 402) {
+        return `${failed.message}. With this key, pass at most ${FREE_SINGLE_LOOKUPS} addresses at a time, `
+            + 'which are looked up one at a time.';
+    }
+    return failed.message;
 }
 
 /** One address looked up on its own, its failure kept as that address's answer. */
@@ -636,9 +660,14 @@ function ok(structured: Record<string, unknown>): CallToolResult {
  * attaching one turns a readable failure into a protocol error the model cannot
  * act on. The text block is what it reads instead.
  */
+// A capped lookup is an error too, so a model tells its user rather than reading the basics as the
+// whole answer, and the text carries those basics as `result`.
 function toolError(err: unknown): CallToolResult {
+    const known = asClientError(err);
+    const basics = known === undefined ? undefined : cappedBasics(known);
+    const body = { error: errorDetail(err), ...(basics && { result: basics }) };
     return {
-        content: [{ type: 'text', text: JSON.stringify({ error: errorDetail(err) }, null, 2) }],
+        content: [{ type: 'text', text: JSON.stringify(body, null, 2) }],
         isError: true,
     };
 }
@@ -646,7 +675,8 @@ function toolError(err: unknown): CallToolResult {
 function errorDetail(err: unknown): Record<string, unknown> {
     const known = asClientError(err);
     if (known !== undefined) {
-        return { kind: known.kind, message: known.message, retryable: known.retryable === true };
+        const message = cappedBasics(known) === undefined ? known.message : CAPPED_MESSAGE;
+        return { kind: known.kind, message: message, retryable: known.retryable === true };
     }
     const rejected = asZodError(err);
     if (rejected !== undefined) {
@@ -704,6 +734,16 @@ interface ClientError {
     message: string;
     status?: number;
     retryable?: boolean;
+    /** The answer a capped lookup raised with: its basics, the API's names under `raw`. */
+    result?: { raw: object };
+}
+
+/** The basics a capped lookup answered, which raised `quota_exceeded` with them as its result. */
+function cappedBasics(err: ClientError): Record<string, unknown> | undefined {
+    if (err.kind !== 'quota_exceeded' || err.result === undefined) {
+        return undefined;
+    }
+    return wireBody(err.result);
 }
 
 /**
