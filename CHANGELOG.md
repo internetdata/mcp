@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.0.2 - 2026-11-29
+
+### Fixes
+
+- my_entitlement: the free plan's usage is the UTC day's lookups answered with every field ([`bf54ecf`](https://github.com/internetdata/mcp/commit/bf54ecf4215247f5227800fd31b55238d680c42e))
+
 ## 4.0.1 - 2026-11-29
 
 ### Fixes
