@@ -976,6 +976,14 @@ test('no lookup states which plan answers which field', () => {
     }
 });
 
+// The free plan answers every field on its organization's first lookups each UTC day and
+// has no trial (2026-11-28), so no tool's text may tell a model its allowance runs out for good.
+test('no tool describes a trial', () => {
+    for (const { tool } of toolsFor(serving(CATALOG).fetch)) {
+        assert.doesNotMatch(JSON.stringify(tool), /\btrial/i, `${tool.name}: the free plan has no trial`);
+    }
+});
+
 // Rejects from the CLIENT rather than from fetch: the SDK's own retry layer
 // turns a transport throw into its own `network` error, so a stub one level
 // lower would never reach the classifier under test.
