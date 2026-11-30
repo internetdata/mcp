@@ -705,7 +705,7 @@ function rejectionMessage(rejected: z.ZodError): string {
 }
 
 /**
- * Recognizes an `InternetDataError` by SHAPE, not by `instanceof`.
+ * Recognizes an `InternetDataError`, or a subclass of it, by SHAPE, not by `instanceof`.
  *
  * This package and whatever mounts it can each end up with their own copy of
  * the `@internetdata/internetdata` module - the hosted service depends on both -
@@ -719,11 +719,15 @@ function asClientError(err: unknown): ClientError | undefined {
         return undefined;
     }
     const e = err as Partial<ClientError> & { name?: unknown };
-    if (e.name !== 'InternetDataError' || typeof e.kind !== 'string') {
+    if (!CLIENT_ERROR_NAMES.has(e.name) || typeof e.kind !== 'string') {
         return undefined;
     }
     return e as ClientError;
 }
+
+// Each subclass names itself: from client SDK 3.1.0 a capped answer raises a
+// `CappedAnswerError`, which a match on the base name alone reads as `internal`.
+const CLIENT_ERROR_NAMES: ReadonlySet<unknown> = new Set(['InternetDataError', 'CappedAnswerError']);
 
 interface ClientError {
     kind: string;
