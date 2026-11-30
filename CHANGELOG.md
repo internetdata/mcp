@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.0.3 - 2026-11-30
+
+### Fixes
+
+- A capped lookup is quota_exceeded again on client SDK 3.1.0 ([`a7b8551`](https://github.com/internetdata/mcp/commit/a7b855197e30455f6efc9cc1ca09a520ffe81460))
+
 ## 4.0.2 - 2026-11-29
 
 ### Fixes
