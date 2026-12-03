@@ -216,6 +216,7 @@ test('a bogon is answered in the full documented shape', async () => {
         assert.deepEqual(body[obj], shape[obj], `${obj} must carry every member, empty`);
     }
     assert.deepEqual(body.hosted_domains, shape.hostedDomains);
+    assert.deepEqual(body.reverse_ip, shape.hostedDomains, 'reverse_ip is hosted_domains under its new name');
     assert.equal(body.hostname, shape.hostname);
     assert.deepEqual(out.structuredContent.coverage.not_included, [],
         'nothing is uncovered in a locally answered address');
