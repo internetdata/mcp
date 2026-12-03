@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.1.0 - 2026-12-03
+
+### Features
+
+- Re-pin spec 2026.12.02: reverse_ip, reverse_asn, reverse_ns, reverse_mx and a domain's company ([`7224ea5`](https://github.com/internetdata/mcp/commit/7224ea598a9c2180ae3d2b34902ab54413870851))
+
 ## 4.0.3 - 2026-11-30
 
 ### Fixes
