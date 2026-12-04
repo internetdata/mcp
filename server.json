@@ -20,7 +20,7 @@
       "environmentVariables": [
         {
           "name": "INTERNETDATA_API_KEY",
-          "description": "Your InternetData API key; lookups answer without one, with fewer fields",
+          "description": "Your InternetData API key; a free one from app.internetdata.io answers the lookups",
           "isRequired": false,
           "isSecret": true,
           "format": "string"

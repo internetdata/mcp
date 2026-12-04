@@ -147,9 +147,10 @@ function assertCapped(error, raises, where) {
     assert.doesNotMatch(error.message, /\d|plan|trial|Unlimited|overage|cap\b/i, `${where}: no figure or plan`);
 }
 
-// A capped answer is the basics past the organization's allowance, and reading it as a result
-// would let a model answer from them as if they were whole. So it is a tool error, which a client
-// shows as one, carrying the basics as `result`, and no structured content to validate.
+// A capped answer is the basics past its organization's quota (none is sent since 2026-12-04),
+// and reading it as a result would let a model answer from them as if they were whole. So it is
+// a tool error, which a client shows as one, carrying the basics as `result`, and no structured
+// content to validate.
 test('a capped lookup is a tool error that carries the basics', async () => {
     assert.ok(raising.length >= 4, 'the corpus pins a capped address, AS and domain');
     for (const c of raising) {
@@ -371,7 +372,7 @@ test('every corpus error reaches the model with its kind and retryability', asyn
 
 // The pair the corpus exists to separate. Both are HTTP 429 and only the header
 // tells them apart, so a wrapper that reported one flag for both would turn a
-// spent allowance into a retry loop against an exhausted quota.
+// spent quota into a retry loop.
 test('the two 429s stay distinguishable at the tool boundary', async () => {
     const transient = data.errors.find((c) => c.name === 'rate-limited-transient');
     const spent = data.errors.find((c) => c.name === 'quota-spent');

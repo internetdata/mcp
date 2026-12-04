@@ -42,7 +42,7 @@ Install our extension, which runs the npm package below on your machine:
 gemini extensions install https://github.com/internetdata/mcp
 ```
 
-It asks for your API key and keeps it in your system keychain. Leave it blank to look things up without one; the database tools need a key with the `db.download` scope.
+It asks for your API key and keeps it in your system keychain. A free key from the [console](https://app.internetdata.io) answers the lookups, and the database tools need a key carrying the `db.download` scope.
 
 ### In any other MCP client
 
@@ -50,24 +50,7 @@ Point it at `https://mcp.internetdata.io/mcp`. A client that supports MCP author
 
 ### On your own machine
 
-**No API key needed to try it.** With no key, the free plan answers the basics, up to a daily allowance for each address, past which a lookup asks for a free key: an address's country-level location, the network that announces it, its reverse DNS name, and whether it is Tor, a relay or anycast; an AS's registration; and whether a domain is registered and which DNS record types it has. A paid plan answers every field, and a free key its organization's first lookups each day: the company that uses an address and its abuse contact, VPN, proxy, hosting and CDN detection with the detail behind each flag, whether a bot uses an address and whose, carrier and satellite space, which services answer on an address, city-level location, Whois and RWHOIS and the domains an address hosts, the kind of network an AS runs, its prefixes, RPKI status, neighbors and hosted domains, and a domain's records, the network announcing each of its addresses, the domains sharing its first IPv4 address or naming it as their nameserver or mail server, the company behind it, IP ranges, whether it is disposable, its home page and the domains redirecting or linking to it. A free API key answers more: the basics past that allowance, and every field for its organization's first lookups each day. The figures are on the [pricing page](https://internetdata.io/pricing).
-
-Add this to your MCP client's config:
-
-```json
-{
-  "mcpServers": {
-    "internetdata": {
-      "command": "npx",
-      "args": ["-y", "internetdata-mcp"]
-    }
-  }
-}
-```
-
-Requires Node.js 22 or newer.
-
-A key on a paid plan unlocks every field, and the database tools need a key carrying the `db.download` scope. Put it in the environment:
+**Start with a free API key**, no card needed: create one in the [console](https://app.internetdata.io) and put it in your MCP client's config:
 
 ```json
 {
@@ -81,6 +64,10 @@ A key on a paid plan unlocks every field, and the database tools need a key carr
 }
 ```
 
+Requires Node.js 22 or newer.
+
+A free key answers the basics on its organization's quota: an address's country-level location, the network that announces it, its reverse DNS name, and whether it is Tor, a relay or anycast; an AS's registration; and whether a domain is registered and which DNS record types it has. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A paid plan answers every field: the company that uses an address and its abuse contact, VPN, proxy, hosting and CDN detection with the detail behind each flag, whether a bot uses an address and whose, carrier and satellite space, which services answer on an address, city-level location, Whois and RWHOIS and the domains an address hosts, the kind of network an AS runs, its prefixes, RPKI status, neighbors and hosted domains, and a domain's records, the network announcing each of its addresses, the domains sharing its first IPv4 address or naming it as their nameserver or mail server, the company behind it, IP ranges, whether it is disposable, its home page and the domains redirecting or linking to it. The figures are on the [pricing page](https://internetdata.io/pricing). The database tools need a key carrying the `db.download` scope.
+
 `INTERNETDATA_BASE_URL` overrides the endpoint if you need to point somewhere else.
 
 ## Tools
@@ -91,7 +78,7 @@ A key on a paid plan unlocks every field, and the database tools need a key carr
 | `lookup_ips` | The same for a whole list of addresses in one call, keyed by address. A long list is batched for you. `user_agents` takes one `User-Agent` per address, keyed as in `ips`, and checks each as `lookup_ip` does. Needs a key on a paid plan; with a key on the free plan, a list of up to 10 addresses is looked up one address at a time instead. |
 | `lookup_asn` | What we know about one AS, by its number: its registration, its prefixes, RPKI status and Whois record, its rank and Tier 1 flag, its upstreams, peers and downstreams, and the domains it hosts. |
 | `lookup_domain` | What we know about one domain: whether it is registered, which DNS record types it has, the records themselves, the network announcing each address, the other domains on its first IPv4 address, the domains naming it as their nameserver or mail server, the company behind it, its organization's IP ranges, whether it is disposable, what its home page says and links to, and the domains redirecting or linking to it. |
-| `my_entitlement` | What this key is entitled to and what it has spent: plan, field tier, requests so far, allowance, and when it resets. |
+| `my_entitlement` | What this key is entitled to and what it has spent: plan, field tier, requests so far, quota, and when it resets. |
 | `list_databases` | Every database we publish, with its `standing` for your organization (`licensed`, `expired` or `unlicensed`) and the type and term of any license. |
 | `database_metadata` | A database's columns, sample rows, row count, build date and file sizes. |
 | `database_checksum` | The published digests for one database file. |
@@ -101,7 +88,7 @@ Every tool is read-only. Answers come from our databases' latest builds: no look
 
 **There is deliberately no `my_ip` tool, although every client library has one.** Over a hosted transport the address our edge observes belongs to whatever proxied the call - Claude's infrastructure, not the person asking - so the tool would answer confidently and wrongly for the only reading anyone would put on it. `my_entitlement` has no such problem and is the same answer from any transport, because it describes the credential rather than the connection.
 
-A paid plan's usage counts against the anniversary of the subscription, not the calendar month and not the billing period, and the free plan's counts the UTC day's lookups answered with every field, over the window the answer gives. `hard_limit` is where full answers stop, and a null one means they never do; it is not a limit of zero.
+Usage counts against your organization's quota, from `window_start` to `window_end`: the same number a lookup is gated on. `hard_limit` is where answers stop (on the free plan, the quota), and a null one means they never do, the normal state of a paid plan with no overage cap; it is not a limit of zero.
 
 ## Reading a result
 
@@ -120,7 +107,7 @@ Each lookup comes back with a `coverage` block beside it:
 
 This matters more here than in a normal client library. A field missing from a result means your plan doesn't include it, never "we checked and found nothing" - and a model reading the result on its own will otherwise treat the absence as a negative answer. `coverage` states the difference explicitly so it can't. A paid field inside an object every plan gets, such as `location.city`, is named by its path.
 
-An answer to a key carries `cap_reached`, false while it has every field. Once your organization's lookups with every field are used up, the API answers with the basics and `cap_reached: true`, and the tool returns that as an error, `quota_exceeded`, not as a result, so your assistant tells you rather than answering from the basics as if they were the whole answer. The error's text carries those basics as `result`. In `lookup_ips`, each such address's entry is that error, saying the address wasn't answered in full, and the rest of the list is answered as usual.
+Once your organization has used its quota, or a paid plan its overage cap, the API refuses a lookup, and the tool returns that as an error, `quota_exceeded`, with no answer in it and `retryable` false, so your assistant tells you rather than trying again. In `lookup_ips`, each refused address's entry is that error, and the rest of the list is answered as usual. An answer carries `cap_reached`, which is false; one that read true would be returned as the same error, carrying its basics as `result`.
 
 ## Two spellings of a database ID
 

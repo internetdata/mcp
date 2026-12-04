@@ -62,7 +62,7 @@ const LOOKUP_INPUT = z.strictObject({
         `The \`User-Agent\` a client at this address sent. ${AGENT_VERDICT}`),
 });
 
-// Uncapped: a caller passes every address it has. The SDK sends them to POST
+// Any length: a caller passes every address it has. The SDK sends them to POST
 // /batch in chunks of that endpoint's 1000, so the spec's `maxItems: 1000` bounds
 // a REQUEST, not this tool - never derive a cap from it. One call is bounded by
 // its transport instead: the hosted server takes a request body of at most 1 MB.
@@ -152,9 +152,9 @@ const DOWNLOADS_INPUT = z.strictObject({
         + `the API defaults to ${DOWNLOADS_LIMIT_DEFAULT}.`),
 });
 
-// What a capped lookup tells the model, in place of the answer it would read as whole. The
-// organization's allowance is a free key's day or a paid key's quota or cap, so it names no
-// figure and no plan.
+// What a capped lookup tells the model, in place of the answer it would read as whole. The API
+// refuses a spent quota with a 429 instead since 2026-12-04, sending `cap_reached: false` on every
+// answer, but the client SDK still raises on a `true` one. It names no figure and no plan.
 const CAPPED_MESSAGE = 'This organization\'s lookups with every field are used up, so the API answered '
     + 'with the basics alone, in `result`. It is not a full answer: a field missing from it was never '
     + 'checked, and its absence is no negative result. Tell the user, rather than answering from the '
@@ -460,13 +460,12 @@ function accountTool(ctx: ToolContext): ToolDef {
             title: 'Plan and usage for this key',
             description: 'What this API key is entitled to and how much of it has been used: the '
                 + 'plan, the field tier that decides how much of a lookup answer comes back, the '
-                + 'requests counted so far, the allowance, and when it resets. Use it to explain '
-                + 'why a field is missing from a lookup, or before a large batch. A paid plan\'s '
-                + 'usage counts against the anniversary of the subscription rather than the '
-                + 'calendar month; the free plan\'s counts the UTC day\'s lookups answered '
-                + 'with every field. Either can lag a few seconds behind. '
-                + '`hard_limit` is where full answers stop, and a null one means they never do - it is '
-                + 'NOT a limit of zero.',
+                + 'requests counted so far against the organization\'s quota, the quota, and when it '
+                + 'resets. Use it to explain why a field is missing from a lookup or why a lookup was '
+                + 'refused with `quota_exceeded`, or before a large batch. Usage counts from '
+                + '`window_start` to `window_end`, and can lag a few seconds behind. `hard_limit` is '
+                + 'where answers stop (on the free plan, the quota), and a null one means they never '
+                + 'do - it is NOT a limit of zero.',
             inputSchema: jsonSchema(NO_INPUT),
             outputSchema: objectSchema({
                 entitlement: ENTITLEMENT_SCHEMA,

@@ -82,14 +82,14 @@ test('the server starts and lists its tools', async () => {
 });
 
 // The relation, not the counts: whatever the plan, a member the note calls included
-// came back and one it calls not included did not. Pinning which fields Unlimited
+// came back and one it calls not included did not. Pinning which fields the free plan
 // answers would turn a pricing change into a red build.
 test('a lookup without a key answers, and its coverage matches what came back', async () => {
     await withClient(async (client) => {
         for (const [name, args] of LOOKUPS) {
             const { result, coverage } = structured(await client.callTool({ name: name, arguments: args }));
             assertCoverageMatches(name, result, coverage);
-            assert.ok(coverage.not_included.length > 0, `${name}: Unlimited covered every field`);
+            assert.ok(coverage.not_included.length > 0, `${name}: no key covered every field`);
         }
     }, { withKey: false });
 });
@@ -107,12 +107,12 @@ test('a lookup with the key matches its coverage too', { skip: NO_KEY }, async (
     await withClient(async (client) => {
         for (const [name, args] of LOOKUPS) {
             const out = await client.callTool({ name: name, arguments: args });
-            // Past its organization's lookups with every field, a key's answer is the basics,
-            // which the tool returns as an error carrying them.
+            // Past its organization's quota the API refuses a key's lookup, and the tool returns
+            // that as an error with no answer in it.
             if (out.isError) {
-                const { error, result } = JSON.parse(out.content[0].text);
-                assert.equal(error.kind, 'quota_exceeded', `${name}: ${error.message}`);
-                assert.equal(result.cap_reached, true, `${name}: the error carries the capped basics`);
+                const body = JSON.parse(out.content[0].text);
+                assert.equal(body.error.kind, 'quota_exceeded', `${name}: ${body.error.message}`);
+                assert.equal(body.result, undefined, `${name}: a refused lookup carries no answer`);
                 continue;
             }
             const { result, coverage } = structured(out);
