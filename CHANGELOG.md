@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.1.1 - 2026-12-04
+
+### Fixes
+
+- Words: a key answers on its organization's quota, and every example sends one ([`5bb92a0`](https://github.com/internetdata/mcp/commit/5bb92a0312377073ad0bfefeabe6b5bfe59ad648))
+- Re-pin spec 2026.12.04: a spent quota is a 429, and cap_reached is false ([`5908042`](https://github.com/internetdata/mcp/commit/5908042c543c5b404832dd9c499dc632d9767314))
+
 ## 4.1.0 - 2026-12-03
 
 ### Features
