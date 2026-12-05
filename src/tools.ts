@@ -215,7 +215,7 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
                     + 'reverse DNS name; whether it is a Tor node, a privacy relay, anycast, or a mobile '
                     + 'carrier\'s or satellite operator\'s space; whether an SSH, mail, web, open DNS '
                     + 'resolver or BitTorrent service answered on it; whether it is a VPN, a residential, '
-                    + 'datacenter, mobile or public proxy, a hosting provider or a CDN; whether a crawler or '
+                    + 'datacenter, ISP, mobile or public proxy, a hosting provider or a CDN; whether a crawler or '
                     + 'other bot uses it, and whose; and its Whois and RWHOIS records and how many domains it '
                     + 'hosts. '
                     + 'Pass the `User-Agent` a client at this address sent as `user_agent` to learn '

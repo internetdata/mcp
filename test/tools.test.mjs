@@ -928,6 +928,7 @@ const FLAG_WORDS = {
     is_relay: 'a privacy relay',
     is_resproxy: 'residential',
     is_dcproxy: 'datacenter',
+    is_ispproxy: 'ISP',
     is_mobproxy: 'mobile or public proxy',
     is_pubproxy: 'public proxy',
     is_hosting: 'a hosting provider',
