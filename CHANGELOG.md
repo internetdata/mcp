@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.2.1 - 2026-12-06
+
+### Fixes
+
+- Re-pin spec 2026.12.06: is_pubproxy's 90-day window ([`6cfde43`](https://github.com/internetdata/mcp/commit/6cfde43f437838bffc36cef8cba38f025739ec71))
+
 ## 4.2.0 - 2026-12-05
 
 ### Features
