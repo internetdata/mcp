@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.12.04"
+    "version": "2026.12.06"
   },
   "servers": [
     {
@@ -105,6 +105,9 @@
           },
           "403": {
             "$ref": "#/components/responses/V2IpNotAllowed"
+          },
+          "503": {
+            "$ref": "#/components/responses/V2KeyCheckUnavailable"
           }
         }
       }
@@ -374,6 +377,9 @@
           },
           "403": {
             "$ref": "#/components/responses/V2IpNotAllowed"
+          },
+          "503": {
+            "$ref": "#/components/responses/V2KeyCheckUnavailable"
           }
         }
       }
@@ -4660,7 +4666,7 @@
           },
           "is_pubproxy": {
             "type": "boolean",
-            "description": "In Public Proxy IP: a public proxy listens here, or its traffic left from here. On a paid plan."
+            "description": "In Public Proxy IP's 90-day window: a public proxy listens here, or its traffic left from here. On a paid plan."
           },
           "is_hosting": {
             "type": "boolean",
@@ -6776,7 +6782,17 @@
         }
       },
       "V2NotAvailable": {
-        "description": "The current build has not been published yet.\n`rc`: `NOT_AVAILABLE`.\n",
+        "description": "The current build has not been published yet (`NOT_AVAILABLE`); or\nyour key could not be checked just now (`UNAVAILABLE`), which says\nnothing about the key, so try again shortly.\n`rc`: `NOT_AVAILABLE`, `UNAVAILABLE`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "V2KeyCheckUnavailable": {
+        "description": "Your key could not be checked just now, which says nothing about the\nkey, so try again shortly.\n`rc`: `UNAVAILABLE`.\n",
         "content": {
           "application/json": {
             "schema": {
