@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.3.0 - 2026-12-11
+
+### Features
+
+- Re-pin spec 2026.12.10: ip_ranges.domains and a range's domain ([`fccc8ce`](https://github.com/internetdata/mcp/commit/fccc8ce64cf183434aa07ddbdc77b5424a541167))
+
 ## 4.2.1 - 2026-12-06
 
 ### Fixes
