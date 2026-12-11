@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.12.06"
+    "version": "2026.12.10"
   },
   "servers": [
     {
@@ -6431,7 +6431,7 @@
         "properties": {
           "domain": {
             "type": "string",
-            "description": "The organization's domain."
+            "description": "The organization's domain, its main one where it has several."
           },
           "redirects_to": {
             "type": "string",
@@ -6439,11 +6439,18 @@
           },
           "total": {
             "type": "integer",
-            "description": "How many ranges it holds."
+            "description": "How many ranges it holds, across every domain in `domains`."
           },
           "ipv4": {
             "type": "integer",
             "description": "IPv4 addresses across them."
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainIpRangesDomain"
+            },
+            "description": "Each of the organization's domains its ranges are listed under, with its own counts."
           },
           "ranges": {
             "type": "array",
@@ -6462,6 +6469,29 @@
         ],
         "description": "The organization's IP ranges, from Domain IP Ranges. On a paid plan."
       },
+      "DomainIpRangesDomain": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "The domain."
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many ranges are listed under it."
+          },
+          "ipv4": {
+            "type": "integer",
+            "description": "IPv4 addresses across them."
+          }
+        },
+        "required": [
+          "domain",
+          "total",
+          "ipv4"
+        ],
+        "description": "One of the organization's domains, with the ranges listed under it."
+      },
       "DomainIpRange": {
         "type": "object",
         "properties": {
@@ -6476,6 +6506,10 @@
           "country": {
             "type": "string",
             "description": "ISO 3166 country code."
+          },
+          "domain": {
+            "type": "string",
+            "description": "The organization's domain the range is listed under."
           }
         },
         "required": [

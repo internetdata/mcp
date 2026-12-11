@@ -168,7 +168,7 @@ importers:
     dependencies:
       '@internetdata/internetdata':
         specifier: ^3.3.0
-        version: 3.4.1
+        version: 3.5.0
       '@modelcontextprotocol/server':
         specifier: ^2.2.0
         version: 2.4.0
@@ -256,8 +256,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@internetdata/internetdata@3.4.1':
-    resolution: {integrity: sha512-+4iMMITuy3jCcYiv8PsG51vBCadg2RGfJbpB6zpK2rGCRT65tfnCtB2yvujWuaxSctGnPqainoRU3aKxqo5laQ==}
+  '@internetdata/internetdata@3.5.0':
+    resolution: {integrity: sha512-Ye3xaSt+8EJ10bCecoJvKEJu7ks+GaCs69aWHbLGr7Xjs8NL3jS8yJvMbEveS8AcCMOOoPupkd+mvxxEr/j78w==}
     engines: {node: '>=22'}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
@@ -758,7 +758,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@internetdata/internetdata@3.4.1':
+  '@internetdata/internetdata@3.5.0':
     dependencies:
       lru-cache: 11.5.3
       p-limit: 6.2.0
