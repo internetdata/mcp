@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.3.2 - 2026-12-14
+
+### Fixes
+
+- Re-pin spec 2026.12.14: IspproxyDetail's medium confidence reworded ([`2c7605b`](https://github.com/internetdata/mcp/commit/2c7605bdf6306aeaabf564d69a28969c8c267032))
+
 ## 4.3.1 - 2026-12-13
 
 ### Fixes
