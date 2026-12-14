@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.12.12.2"
+    "version": "2026.12.14"
   },
   "servers": [
     {
@@ -5016,7 +5016,7 @@
               "medium",
               "low"
             ],
-            "description": "How strongly the address is known to be an ISP proxy: `high` where a proxy service is\nknown to sell or run it, `medium` where it runs as a proxy server whose seller isn't\nknown, `low` where it shares a leased block with such addresses.\n"
+            "description": "How strongly the address is known to be an ISP proxy: `high` where a proxy service is\nknown to sell or run it, `medium` where it runs as a proxy server that no proxy service\nis confirmed to sell (`provider`, where set, names the likely one), `low` where it\nshares a leased block with such addresses.\n"
           }
         }
       },
