@@ -155,15 +155,14 @@ const DOWNLOADS_INPUT = z.strictObject({
 // What a capped lookup tells the model, in place of the answer it would read as whole. The API
 // refuses a spent quota with a 429 instead since 2026-12-04, sending `cap_reached: false` on every
 // answer, but the client SDK still raises on a `true` one. It names no figure and no plan.
-const CAPPED_MESSAGE = 'This organization\'s lookups with every field are used up, so the API answered '
-    + 'with the basics alone, in `result`. It is not a full answer: a field missing from it was never '
+const CAPPED_MESSAGE = 'This organization\'s quota is used up, so the API answered with the '
+    + 'basics alone, in `result`. It is not a full answer: a field missing from it was never '
     + 'checked, and its absence is no negative result. Tell the user, rather than answering from the '
     + 'basics as if they were the whole answer.';
 
 // A capped address in `lookup_ips`, which carries no basics: they would repeat the result schema
 // inside this tool's output schema, 25 KB of every client's `tools/list`, for one error.
-const CAPPED_ENTRY = 'the organization\'s lookups with every field are used, so this address was not '
-    + 'answered in full';
+const CAPPED_ENTRY = 'the organization\'s quota is used, so this address was not answered in full';
 
 // What `lookup_ips` answers in place of a result for an address that failed. It
 // is this package's own shape - the client SDK's classification of the failure,

@@ -66,7 +66,7 @@ Point it at `https://mcp.internetdata.io/mcp`. A client that supports MCP author
 
 Requires Node.js 22 or newer.
 
-A free key answers the basics on its organization's quota: an address's country-level location, the network that announces it, its reverse DNS name, and whether it is Tor, a relay or anycast; an AS's registration; and whether a domain is registered and which DNS record types it has. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A paid plan answers every field: the company that uses an address and its abuse contact, VPN, proxy, hosting and CDN detection with the detail behind each flag, whether a bot uses an address and whose, carrier and satellite space, which services answer on an address, city-level location, Whois and RWHOIS and the domains an address hosts, the kind of network an AS runs, its prefixes, RPKI status, neighbors and hosted domains, and a domain's records, the network announcing each of its addresses, the domains sharing its first IPv4 address or naming it as their nameserver or mail server, the company behind it, IP ranges, whether it is disposable, its home page and the domains redirecting or linking to it. The figures are on the [pricing page](https://internetdata.io/pricing). The database tools need a key carrying the `db.download` scope.
+A free key answers the basics on its organization's quota: an address's country-level location, the network that announces it, its reverse DNS name, and whether it is Tor, a relay or anycast; an AS's registration; and whether a domain is registered and which DNS record types it has. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A paid plan, at the volume you need, answers more, and the plan decides which of these: the company that uses an address and its abuse contact, VPN, proxy, hosting and CDN detection with the detail behind each flag, whether a bot uses an address and whose, carrier and satellite space, which services answer on an address, city-level location, Whois and RWHOIS and the domains an address hosts, the kind of network an AS runs, its prefixes, RPKI status, neighbors and hosted domains, and a domain's records, the network announcing each of its addresses, the domains sharing its first IPv4 address or naming it as their nameserver or mail server, the company behind it, IP ranges, whether it is disposable, its home page and the domains redirecting or linking to it. Which plan answers which field is on the [pricing page](https://internetdata.io/pricing). The database tools need a key carrying the `db.download` scope.
 
 `INTERNETDATA_BASE_URL` overrides the endpoint if you need to point somewhere else.
 
@@ -100,7 +100,7 @@ Each lookup comes back with a `coverage` block beside it:
   "coverage": {
     "included": ["ip", "is_bogon", "is_tor", "is_relay", "tor", "relay", "location", "asn", "..."],
     "not_included": ["is_vpn", "is_hosting", "vpn", "whois", "location.city", "..."],
-    "note": "The fields in not_included were not returned, because this API key's plan does not include them. ..."
+    "note": "The fields in not_included were not returned, because this API key's plan does not include them; a higher paid plan does (https://internetdata.io/pricing). ..."
   }
 }
 ```

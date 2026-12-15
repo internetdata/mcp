@@ -53,6 +53,9 @@ const KINDS: Record<LookupKind, KindMembers> = {
     },
 };
 
+// Where a caller learns which plan answers a field, never a plan's name or figures.
+const PRICING_URL = 'https://internetdata.io/pricing';
+
 const NOTE_FULL = 'This plan covers every dataset the API serves, so every field was checked. A '
     + 'false flag here is a real negative result.';
 
@@ -82,9 +85,9 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
     let note = NOTE_FULL;
     if (notIncluded.length > 0) {
         note = 'The fields in not_included were not returned, because this API key\'s plan does not include '
-            + `them. Their absence is not a negative result: ${subject} was never checked against those `
-            + 'datasets. Do not state or imply, on the basis of a field missing from this result, '
-            + `${misreading}.`;
+            + `them; a higher paid plan does (${PRICING_URL}). Their absence is not a negative result: `
+            + `${subject} was never checked against those datasets. Do not state or imply, on the basis of a `
+            + `field missing from this result, ${misreading}.`;
     }
     if (kind === 'ip' && body['is_bogon'] === true) {
         note = NOTE_BOGON;

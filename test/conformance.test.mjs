@@ -137,12 +137,12 @@ test("a free-plan key's full answer reports full coverage and keeps cap_reached"
 
 const raising = data.lookup.filter((c) => c.expect.raises !== undefined);
 
-// What a capped lookup's error says to a model: that the organization's lookups with every
-// field are used up, never a figure or a plan, since the same words serve a free key's day
-// and a paid key's quota or cap.
+// What a capped lookup's error says to a model: that the organization's quota is used up,
+// never a figure or a plan, since the same words serve a free key's quota and a paid key's
+// quota or cap.
 function assertCapped(error, raises, where) {
     assert.equal(error.kind, raises.kind, `${where}: kind`);
-    assert.match(error.message, /lookups with every field are used up/, `${where}: message`);
+    assert.match(error.message, /quota is used up, so the API answered with the basics alone/, `${where}: message`);
     assert.match(error.message, /no negative result/, `${where}: message`);
     assert.doesNotMatch(error.message, /\d|plan|trial|Unlimited|overage|cap\b/i, `${where}: no figure or plan`);
 }
@@ -326,7 +326,7 @@ test('a capped batch entry is that address\'s error, and the batch returns', asy
                 const { error } = results[addr];
                 assert.deepEqual(Object.keys(results[addr]), ['error'], `${where}: ${addr} is an error alone`);
                 assert.equal(error.kind, raises.kind, `${where}: ${addr}`);
-                assert.match(error.message, /lookups with every field are used, so this address was not answered in full/,
+                assert.match(error.message, /quota is used, so this address was not answered in full/,
                     `${where}: ${addr}`);
             }
             assert.deepEqual(coverage.not_included, [], `${where}: the lists are the full answers'`);

@@ -302,7 +302,7 @@ test("a free-plan key's capped single lookup is that address's error", async () 
     assert.equal(results['9.9.9.1'].cap_reached, false);
     assert.deepEqual(results['9.9.9.2'], { error: {
         kind: 'quota_exceeded',
-        message: 'the organization\'s lookups with every field are used, so this address was not answered in full',
+        message: 'the organization\'s quota is used, so this address was not answered in full',
     } });
     assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));
 });
