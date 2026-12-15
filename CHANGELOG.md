@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.3.3 - 2026-12-15
+
+### Fixes
+
+- Name no plan: a field left out is on a higher paid plan ([`84d2808`](https://github.com/internetdata/mcp/commit/84d2808cef24b823e2e161e655261a46e855fde3))
+- Re-pin spec 2026.12.15.2 and take client SDK 3.5.1 ([`787accb`](https://github.com/internetdata/mcp/commit/787accb4f22949baeb1bc6815a44763555fd2050))
+
 ## 4.3.2 - 2026-12-14
 
 ### Fixes
