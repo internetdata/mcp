@@ -942,6 +942,7 @@ const FLAG_WORDS = {
     is_web: 'web',
     is_dns_resolver: 'open DNS resolver',
     is_bittorrent: 'BitTorrent',
+    is_place: 'an airport, a hotel or a campus',
 };
 
 test('lookup_ip and the README name every family the spec flags', () => {
