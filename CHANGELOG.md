@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.4.0 - 2026-12-16
+
+### Features
+
+- Re-pin spec 2026.12.16: is_place and place, on client SDK 3.6.0 ([`0d90713`](https://github.com/internetdata/mcp/commit/0d90713f5a3e38e1fee812e8725ff59f534022cb))
+
 ## 4.3.3 - 2026-12-15
 
 ### Fixes
