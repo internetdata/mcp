@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.12.16"
+    "version": "2026.12.19"
   },
   "servers": [
     {
@@ -6113,7 +6113,8 @@
           "other_origins": {
             "type": "array",
             "items": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int64"
             },
             "description": "Every other AS announcing it."
           }
