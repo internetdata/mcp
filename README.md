@@ -1,15 +1,15 @@
-# [<img src="https://s3.internetdata.io/internetdata-public/brand/mark.svg" alt="InternetData" height="28"/>](https://internetdata.io/) InternetData MCP Server
+# [<img src="https://s3.internetdata.io/internetdata-public/brand/mark.svg" alt="InternetData" height="28"/>](https://internetdata.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) InternetData MCP Server
 
 [![npm](https://img.shields.io/npm/v/internetdata-mcp.svg)](https://www.npmjs.com/package/internetdata-mcp)
 [![license](https://img.shields.io/npm/l/internetdata-mcp.svg)](LICENSE)
 
-The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [InternetData](https://internetdata.io) API.
+The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [InternetData](https://internetdata.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) API.
 
 It gives an AI agent nine read-only tools. Four look up an IP address, an AS or a domain in every database we publish: where an address is and who uses it, whether it is a VPN, a residential, datacenter, ISP, mobile or public proxy, a Tor node, a privacy relay, a hosting provider or a CDN, anycast, carrier, satellite or reserved space; whether its network serves a place, such as an airport, a hotel or a campus, and which; whether a crawler or other bot uses it, and whose; and whether an SSH, mail, web, open DNS resolver or BitTorrent service answered on it. The rest cover your key's plan, the database catalog and your organization's license for each, what a database holds, its digests and your download history.
 
 ## Getting Started
 
-We host it at `https://mcp.internetdata.io/mcp`, and you sign in to it with your InternetData account. It also runs on your own machine from npm. Databases are licensed by contract. The Open ones, `tor_ip_v1` among them, are licensed to every organization from the start and are free under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). For the rest, see the [API documentation](https://docs.internetdata.io/api), or [request an evaluation](https://internetdata.io/contact?purpose=evaluation&subject=Evaluation+license) if your organization doesn't have a license yet.
+We host it at `https://mcp.internetdata.io/mcp`, and you sign in to it with your InternetData account. It also runs on your own machine from npm. Databases are licensed by contract. The Open ones, `tor_ip_v1` among them, are licensed to every organization from the start and are free under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). For the rest, see the [API documentation](https://docs.internetdata.io/api?utm_source=readme&utm_medium=referral&utm_campaign=mcp), or [request an evaluation](https://internetdata.io/contact?purpose=evaluation&subject=Evaluation+license&utm_source=readme&utm_medium=referral&utm_campaign=mcp) if your organization doesn't have a license yet.
 
 ### In Claude
 
@@ -20,7 +20,7 @@ In claude.ai, the desktop app or Cowork, add InternetData from [Claude's connect
 /plugin install internetdata@internetdata
 ```
 
-Either way you sign in with your InternetData account, and Claude never sees your API key. The steps, the skills and how to disconnect: [docs.internetdata.io/integrations/claude](https://docs.internetdata.io/integrations/claude).
+Either way you sign in with your InternetData account, and Claude never sees your API key. The steps, the skills and how to disconnect: [docs.internetdata.io/integrations/claude](https://docs.internetdata.io/integrations/claude?utm_source=readme&utm_medium=referral&utm_campaign=mcp).
 
 ### In ChatGPT and Codex
 
@@ -32,7 +32,7 @@ codex plugin add internetdata@internetdata
 codex mcp login internetdata
 ```
 
-Either way you sign in with your InternetData account, and neither sees your API key. The steps: [docs.internetdata.io/integrations/chatgpt](https://docs.internetdata.io/integrations/chatgpt) and [docs.internetdata.io/integrations/codex](https://docs.internetdata.io/integrations/codex). On the OpenAI API, the Responses API's `mcp` tool takes the server as its `server_url` and your key as its `authorization`.
+Either way you sign in with your InternetData account, and neither sees your API key. The steps: [docs.internetdata.io/integrations/chatgpt](https://docs.internetdata.io/integrations/chatgpt?utm_source=readme&utm_medium=referral&utm_campaign=mcp) and [docs.internetdata.io/integrations/codex](https://docs.internetdata.io/integrations/codex?utm_source=readme&utm_medium=referral&utm_campaign=mcp). On the OpenAI API, the Responses API's `mcp` tool takes the server as its `server_url` and your key as its `authorization`.
 
 ### In Gemini CLI
 
@@ -42,7 +42,7 @@ Install our extension, which runs the npm package below on your machine:
 gemini extensions install https://github.com/internetdata/mcp
 ```
 
-It asks for your API key and keeps it in your system keychain. A free key from the [console](https://app.internetdata.io) answers the lookups, and the database tools need a key carrying the `db.download` scope.
+It asks for your API key and keeps it in your system keychain. A free key from the [console](https://app.internetdata.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) answers the lookups, and the database tools need a key carrying the `db.download` scope.
 
 ### In any other MCP client
 
@@ -50,7 +50,7 @@ Point it at `https://mcp.internetdata.io/mcp`. A client that supports MCP author
 
 ### On your own machine
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.internetdata.io) and put it in your MCP client's config:
+**Start with a free API key**, no card needed: create one in the [console](https://app.internetdata.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) and put it in your MCP client's config:
 
 ```json
 {
@@ -66,7 +66,7 @@ Point it at `https://mcp.internetdata.io/mcp`. A client that supports MCP author
 
 Requires Node.js 22 or newer.
 
-A free key answers the basics on its organization's quota: an address's country-level location, the network that announces it, its reverse DNS name, and whether it is Tor, a relay or anycast; an AS's registration; and whether a domain is registered and which DNS record types it has. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A paid plan, at the volume you need, answers more, and the plan decides which of these: the company that uses an address and its abuse contact, VPN, proxy, hosting and CDN detection with the detail behind each flag, whether a bot uses an address and whose, carrier and satellite space, which services answer on an address, the place its network serves, city-level location, Whois and RWHOIS and the domains an address hosts, the kind of network an AS runs, its prefixes, RPKI status, neighbors and hosted domains, and a domain's records, the network announcing each of its addresses, the domains sharing its first IPv4 address or naming it as their nameserver or mail server, the company behind it, IP ranges, whether it is disposable, its home page and the domains redirecting or linking to it. Which plan answers which field is on the [pricing page](https://internetdata.io/pricing). The database tools need a key carrying the `db.download` scope.
+A free key answers the basics on its organization's quota: an address's country-level location, the network that announces it, its reverse DNS name, and whether it is Tor, a relay or anycast; an AS's registration; and whether a domain is registered and which DNS record types it has. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A paid plan, at the volume you need, answers more, and the plan decides which of these: the company that uses an address and its abuse contact, VPN, proxy, hosting and CDN detection with the detail behind each flag, whether a bot uses an address and whose, carrier and satellite space, which services answer on an address, the place its network serves, city-level location, Whois and RWHOIS and the domains an address hosts, the kind of network an AS runs, its prefixes, RPKI status, neighbors and hosted domains, and a domain's records, the network announcing each of its addresses, the domains sharing its first IPv4 address or naming it as their nameserver or mail server, the company behind it, IP ranges, whether it is disposable, its home page and the domains redirecting or linking to it. Which plan answers which field is on the [pricing page](https://internetdata.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=mcp). The database tools need a key carrying the `db.download` scope.
 
 `INTERNETDATA_BASE_URL` overrides the endpoint if you need to point somewhere else.
 
@@ -140,7 +140,7 @@ There are official InternetData client libraries available for many languages in
 
 Geolocation, anonymity, ownership, network, service and domain data for any IP address, AS or domain, by API or as databases you download.
 
-[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.internetdata.io/internetdata-public/brand/logo-dark.svg"><img src="https://s3.internetdata.io/internetdata-public/brand/logo.svg" alt="InternetData" height="40"/></picture>](https://internetdata.io/)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.internetdata.io/internetdata-public/brand/logo-dark.svg"><img src="https://s3.internetdata.io/internetdata-public/brand/logo.svg" alt="InternetData" height="40"/></picture>](https://internetdata.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp)
 
 ## License
 
