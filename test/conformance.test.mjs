@@ -366,7 +366,9 @@ test('every corpus error reaches the model with its kind and retryability', asyn
         const { error } = JSON.parse(out.content[0].text);
         assert.equal(error.kind, c.expect.kind, `${c.name}: kind`);
         assert.equal(error.retryable, c.expect.retryable, `${c.name}: retryable`);
-        assert.match(error.message, new RegExp(c.expect.message), `${c.name}: message`);
+        if (c.expect.message !== undefined) {
+            assert.equal(error.message, c.expect.message, `${c.name}: message`);
+        }
     }
 });
 
