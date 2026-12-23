@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.12.22"
+    "version": "2026.12.22.2"
   },
   "servers": [
     {
@@ -1999,7 +1999,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent allowance: the key's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress's lookups for the UTC day are used until 00:00 UTC, and a free key answers.\n",
+            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent quota: the key's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress has used its own quota, and a free key answers.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -2031,9 +2031,9 @@
                     }
                   },
                   "e5": {
-                    "summary": "No key, past its address's lookups for the UTC day, without Retry-After",
+                    "summary": "No key, past its address's quota, without Retry-After",
                     "value": {
-                      "error": "lookups without an API key from this address are used up until 00:00 UTC; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
+                      "error": "this address's quota without an API key is used until it resets; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
                     }
                   }
                 }
@@ -2041,7 +2041,7 @@
             },
             "headers": {
               "Retry-After": {
-                "description": "Seconds until a rate limit lets the request through; absent on a spent allowance.",
+                "description": "Seconds until a rate limit lets the request through; absent on a spent quota.",
                 "required": false,
                 "schema": {
                   "type": "integer"
@@ -2216,7 +2216,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent allowance: the key's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress's lookups for the UTC day are used until 00:00 UTC, and a free key answers.\n",
+            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent quota: the key's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress has used its own quota, and a free key answers.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -2248,9 +2248,9 @@
                     }
                   },
                   "e5": {
-                    "summary": "No key, past its address's lookups for the UTC day, without Retry-After",
+                    "summary": "No key, past its address's quota, without Retry-After",
                     "value": {
-                      "error": "lookups without an API key from this address are used up until 00:00 UTC; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
+                      "error": "this address's quota without an API key is used until it resets; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
                     }
                   }
                 }
@@ -2258,7 +2258,7 @@
             },
             "headers": {
               "Retry-After": {
-                "description": "Seconds until a rate limit lets the request through; absent on a spent allowance.",
+                "description": "Seconds until a rate limit lets the request through; absent on a spent quota.",
                 "required": false,
                 "schema": {
                   "type": "integer"
@@ -2534,7 +2534,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent allowance: the key's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress's lookups for the UTC day are used until 00:00 UTC, and a free key answers.\n",
+            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent quota: the key's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress has used its own quota, and a free key answers.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -2566,9 +2566,9 @@
                     }
                   },
                   "e5": {
-                    "summary": "No key, past its address's lookups for the UTC day, without Retry-After",
+                    "summary": "No key, past its address's quota, without Retry-After",
                     "value": {
-                      "error": "lookups without an API key from this address are used up until 00:00 UTC; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
+                      "error": "this address's quota without an API key is used until it resets; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
                     }
                   }
                 }
@@ -2576,7 +2576,7 @@
             },
             "headers": {
               "Retry-After": {
-                "description": "Seconds until a rate limit lets the request through; absent on a spent allowance.",
+                "description": "Seconds until a rate limit lets the request through; absent on a spent quota.",
                 "required": false,
                 "schema": {
                   "type": "integer"
@@ -2904,7 +2904,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent allowance: the key's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress's lookups for the UTC day are used until 00:00 UTC, and a free key answers.\n",
+            "description": "A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent quota: the key's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress has used its own quota, and a free key answers.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -2936,9 +2936,9 @@
                     }
                   },
                   "e5": {
-                    "summary": "No key, past its address's lookups for the UTC day, without Retry-After",
+                    "summary": "No key, past its address's quota, without Retry-After",
                     "value": {
-                      "error": "lookups without an API key from this address are used up until 00:00 UTC; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
+                      "error": "this address's quota without an API key is used until it resets; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
                     }
                   }
                 }
@@ -2946,7 +2946,7 @@
             },
             "headers": {
               "Retry-After": {
-                "description": "Seconds until a rate limit lets the request through; absent on a spent allowance.",
+                "description": "Seconds until a rate limit lets the request through; absent on a spent quota.",
                 "required": false,
                 "schema": {
                   "type": "integer"
@@ -3202,13 +3202,13 @@
                     }
                   },
                   "keylessDaySpent": {
-                    "summary": "A batch of one with no key, past its address's lookups for the UTC day",
+                    "summary": "A batch of one with no key, past its address's quota",
                     "value": {
                       "results": {},
                       "errors": {
                         "8.8.8.8": {
                           "status": 429,
-                          "error": "lookups without an API key from this address are used up until 00:00 UTC; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
+                          "error": "this address's quota without an API key is used until it resets; a free key answers on: https://app.internetdata.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
                         }
                       }
                     }
@@ -3344,10 +3344,10 @@
             }
           },
           "429": {
-            "description": "A rate limit refused the whole call; retry after `Retry-After`. A spent allowance refuses each entry\nin a `200` instead.\n",
+            "description": "A rate limit refused the whole call; retry after `Retry-After`. A spent quota refuses each entry\nin a `200` instead.\n",
             "headers": {
               "Retry-After": {
-                "description": "Seconds until a rate limit lets the request through; absent on a spent allowance.",
+                "description": "Seconds until a rate limit lets the request through; absent on a spent quota.",
                 "required": false,
                 "schema": {
                   "type": "integer"
@@ -4784,7 +4784,7 @@
           },
           "is_tor": {
             "type": "boolean",
-            "description": "In Tor IP: a Tor exit."
+            "description": "In Tor IP: a Tor node."
           },
           "is_relay": {
             "type": "boolean",
