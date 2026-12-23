@@ -167,7 +167,7 @@ importers:
   .:
     dependencies:
       '@internetdata/internetdata':
-        specifier: ^3.6.0
+        specifier: ^3.6.2
         version: 3.6.2
       '@modelcontextprotocol/server':
         specifier: ^2.2.0
