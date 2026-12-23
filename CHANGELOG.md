@@ -6,6 +6,7 @@ What each release changed for you, newest first. Each line is a commit's summary
 
 ### Fixes
 
+- Require client SDK 3.6.2: a zoned private IPv6 address is answered locally ([`5e04be1`](https://github.com/internetdata/mcp/commit/5e04be1ac147421c3da6e627f1a8697d8ad8d2ff))
 - Re-pin spec 2026.12.22.2: is_tor means any Tor node ([`d09fd07`](https://github.com/internetdata/mcp/commit/d09fd077aeb00ad461e2ed54d77d241ba85c2a11))
 
 ## 4.4.2 - 2026-12-22
