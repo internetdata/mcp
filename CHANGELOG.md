@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.4.4 - 2026-12-24
+
+### Fixes
+
+- Coverage names what a plan leaves out of a detail object ([`d183ea4`](https://github.com/internetdata/mcp/commit/d183ea4ba0feeee831bdba0743b4072b5c8db20b))
+- Require client SDK 3.7.0: a malformed ID or address is refused at once ([`36cf89a`](https://github.com/internetdata/mcp/commit/36cf89ad70611afc4d83d3ed5659cd862179dba9))
+
 ## 4.4.3 - 2026-12-23
 
 ### Fixes
