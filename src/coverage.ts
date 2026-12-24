@@ -1,6 +1,6 @@
 import {
     ASN_LOOKUP_GATED_MEMBERS, ASN_LOOKUP_MEMBERS, DOMAIN_LOOKUP_GATED_MEMBERS, DOMAIN_LOOKUP_MEMBERS,
-    LOOKUP_GATED_MEMBERS, LOOKUP_MEMBERS,
+    LOOKUP_DETAIL_MEMBERS, LOOKUP_GATED_MEMBERS, LOOKUP_MEMBERS,
 } from './schema.gen.js';
 
 /**
@@ -25,6 +25,8 @@ export type LookupKind = 'ip' | 'asn' | 'domain';
 interface KindMembers {
     members: readonly string[];
     gated: readonly string[];
+    /** The members of each detail object, any of which a plan can leave out. */
+    details: Readonly<Record<string, readonly string[]>>;
     /** What was never checked, as the note names it. */
     subject: string;
     /** What a model must not conclude from an absent member. */
@@ -35,6 +37,7 @@ const KINDS: Record<LookupKind, KindMembers> = {
     ip: {
         members: LOOKUP_MEMBERS,
         gated: LOOKUP_GATED_MEMBERS,
+        details: LOOKUP_DETAIL_MEMBERS,
         subject: 'the address',
         misreading: 'that the address is not a VPN, a proxy, hosting or a CDN, or that a detail of its '
             + 'location, network or abuse contact is unknown',
@@ -42,12 +45,14 @@ const KINDS: Record<LookupKind, KindMembers> = {
     asn: {
         members: ASN_LOOKUP_MEMBERS,
         gated: ASN_LOOKUP_GATED_MEMBERS,
+        details: {},
         subject: 'the AS',
         misreading: 'that the AS announces nothing or has no Whois record',
     },
     domain: {
         members: DOMAIN_LOOKUP_MEMBERS,
         gated: DOMAIN_LOOKUP_GATED_MEMBERS,
+        details: {},
         subject: 'the domain',
         misreading: 'that the domain is not a disposable email domain or has no DNS records or IP ranges',
     },
@@ -79,20 +84,14 @@ const NOTE_MIXED = 'The answers in this batch do not all carry the same fields, 
  * it failed to check is.
  */
 export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip'): Coverage {
-    const { members, gated, subject, misreading } = KINDS[kind];
-    const included = members.filter((m) => served(body, m));
-    const notIncluded = gated.filter((m) => !served(body, m));
-    let note = NOTE_FULL;
-    if (notIncluded.length > 0) {
-        note = 'The fields in not_included were not returned, because this API key\'s plan does not include '
-            + `them; a higher paid plan does (${PRICING_URL}). Their absence is not a negative result: `
-            + `${subject} was never checked against those datasets. Do not state or imply, on the basis of a `
-            + `field missing from this result, ${misreading}.`;
-    }
-    if (kind === 'ip' && body['is_bogon'] === true) {
-        note = NOTE_BOGON;
-    }
-    return { included: included, not_included: notIncluded, note: note };
+    const { included, gated, details } = listsOf(body, KINDS[kind]);
+    const notIncluded = [...gated, ...details];
+    const bogon = kind === 'ip' && body['is_bogon'] === true;
+    return {
+        included: included,
+        not_included: notIncluded,
+        note: bogon ? NOTE_BOGON : noteFor(notIncluded, KINDS[kind]),
+    };
 }
 
 /**
@@ -103,18 +102,57 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
  * carry no shape at all. With neither available there is nothing honest to say,
  * which is what `NOTE_UNKNOWN` says. Should the served answers differ, reading the
  * widest one would call every field checked, so the narrowest one speaks for the
- * batch and `NOTE_MIXED` says the answers differ.
+ * batch and `NOTE_MIXED` says the answers differ. What a detail object lacks is
+ * joined across the batch instead: only a VPN's answer can lack `vpn.confidence`,
+ * so there two answers of one plan differ.
  */
 export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
-    const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => coverageOf(b));
+    const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => listsOf(b, KINDS.ip));
     if (answered.length === 0) {
         return { included: [], not_included: [], note: NOTE_UNKNOWN };
     }
-    const narrowest = answered.reduce((a, b) => (b.not_included.length > a.not_included.length ? b : a));
-    if (answered.every((c) => c.not_included.length === narrowest.not_included.length)) {
-        return narrowest;
+    const narrowest = answered.reduce((a, b) => (b.gated.length > a.gated.length ? b : a));
+    const notIncluded = [...narrowest.gated, ...new Set(answered.flatMap((a) => a.details))];
+    const note = noteFor(notIncluded, KINDS.ip);
+    const alike = answered.every((a) => a.gated.length === narrowest.gated.length);
+    return {
+        included: narrowest.included,
+        not_included: notIncluded,
+        note: alike ? note : `${NOTE_MIXED} ${note}`,
+    };
+}
+
+interface Lists {
+    included: string[];
+    /** The gated members the answer lacks. */
+    gated: string[];
+    /** What its populated detail objects lack, by path. */
+    details: string[];
+}
+
+function listsOf(body: Record<string, unknown>, { members, gated, details }: KindMembers): Lists {
+    return {
+        included: members.filter((m) => served(body, m)),
+        gated: gated.filter((m) => !served(body, m)),
+        details: Object.entries(details).flatMap(([outer, inner]) => {
+            return populated(body[outer]) ? inner.map((m) => `${outer}.${m}`).filter((m) => !served(body, m)) : [];
+        }),
+    };
+}
+
+/** Whether a detail object says anything: `{}` is its answer under a false flag, on every plan. */
+function populated(detail: unknown): boolean {
+    return detail !== null && typeof detail === 'object' && Object.keys(detail).length > 0;
+}
+
+function noteFor(notIncluded: string[], { subject, misreading }: KindMembers): string {
+    if (notIncluded.length === 0) {
+        return NOTE_FULL;
     }
-    return { ...narrowest, note: `${NOTE_MIXED} ${narrowest.note}` };
+    return 'The fields in not_included were not returned, because this API key\'s plan does not include '
+        + `them; a higher paid plan does (${PRICING_URL}). Their absence is not a negative result: `
+        + `${subject} was never checked against those datasets. Do not state or imply, on the basis of a `
+        + `field missing from this result, ${misreading}.`;
 }
 
 /** Whether an answer carries a member, `location.city` naming one inside `location`. */

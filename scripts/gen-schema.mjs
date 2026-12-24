@@ -47,6 +47,8 @@ export const LOOKUP_MEMBERS: readonly string[] = ${list(ip.all)};
 
 export const LOOKUP_GATED_MEMBERS: readonly string[] = ${list(ip.gated)};
 
+export const LOOKUP_DETAIL_MEMBERS: Readonly<Record<string, readonly string[]>> = ${ts(detailMembers(lookup, ip.all))};
+
 export const ASN_LOOKUP_MEMBERS: readonly string[] = ${list(asn.all)};
 
 export const ASN_LOOKUP_GATED_MEMBERS: readonly string[] = ${list(asn.gated)};
@@ -101,11 +103,11 @@ console.log(`src/schema.gen.ts  (spec ${spec.info.version}, ${ip.all.length} add
 // What a coverage note reads off one kind of answer: every member it may carry, and
 // the ones a plan may leave out. A member the spec does not require is a plan's.
 // A required one can still hold members only a paid plan is served (`location.city`,
-// `company.type`): its schema's own `required` list is what every plan gets, so the
+// `asn.type`): its schema's own `required` list is what every plan gets, so the
 // rest are named by path. A detail object requires nothing, since `{}` is its answer
-// under a false flag, so none of its members is ever named here.
+// under a false flag, so none of its members is named here: see detailMembers.
 // A member named for its lookup's own query parameter (`user_agent`) answers that
-// parameter, not the plan, and no tool sends one: it stays out, as a marker does.
+// parameter, not the plan, and is absent when none was sent: it stays out, as a marker does.
 function coverageMembers(name, answer, path) {
     for (const m of markers) {
         if (!(m in answer.properties)) {
@@ -133,6 +135,20 @@ function coverageMembers(name, answer, path) {
         all: [...top, ...nested],
         gated: [...top.filter((m) => !required.includes(m)), ...nested],
     };
+}
+
+// The members of each object of an answer that coverageMembers names none of by path, so that
+// one a plan leaves out of a populated object is told from the object it was served in: a VPN's
+// confidence comes with every field alone, and its schema cannot say so, since `{}` answers a
+// false flag. Only an address's: every member of its objects is there or the plan's, while a
+// domain's `ip_ranges.domains` is absent where it has no ranges, on any plan. A deprecated
+// member's absence says nothing a caller should act on.
+function detailMembers(answer, named) {
+    const objects = Object.entries(answer.properties).filter(([m, node]) => named.includes(m)
+        && !named.some((n) => n.startsWith(`${m}.`))
+        && node.deprecated !== true && node.type === 'object' && node.properties !== undefined);
+    return Object.fromEntries(objects.map(([m, node]) => [m,
+        Object.keys(node.properties).filter((p) => node.properties[p].deprecated !== true)]));
 }
 
 // The bounds the API enforces on one query parameter, read off the spec rather

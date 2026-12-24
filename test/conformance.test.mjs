@@ -335,6 +335,55 @@ test('a capped batch entry is that address\'s error, and the batch returns', asy
     }
 });
 
+// A paid plan can answer a detail object without some of its members: a VPN's confidence and a place's own point come
+// with every field alone. Which object is populated follows the address, so each answer names what its own lack.
+const PARTIAL_DETAILS = ['vpn.confidence', 'place.latitude', 'place.longitude'];
+
+function without(body, paths) {
+    const cut = structuredClone(body);
+    for (const path of paths) {
+        const [outer, inner] = path.split('.');
+        delete cut[outer][inner];
+    }
+    return cut;
+}
+
+test('a detail object served without some of its members names each by path', async () => {
+    const full = lookupCase('paid-every-detail');
+    const cut = { ...full, body: without(full.body, PARTIAL_DETAILS) };
+    const { structuredContent: { coverage } } = await lookedUp(cut);
+
+    assert.deepEqual(coverage.not_included, PARTIAL_DETAILS);
+    assert.ok(coverage.included.includes('vpn') && coverage.included.includes('place'));
+    assert.match(coverage.note, /not a negative result/);
+});
+
+test('an empty detail object names nothing: its flag is false', async () => {
+    const full = lookupCase('paid-every-detail');
+    const { structuredContent: { coverage } } = await lookedUp({ ...full, body: { ...full.body, vpn: {}, place: {} } });
+
+    assert.deepEqual(coverage.not_included, []);
+    assert.match(coverage.note, /real negative result/);
+});
+
+// An address that is neither a VPN nor a place has nothing cut from it, which is no narrower a plan.
+test('a batch joins the detail members its answers lack, whatever each address is', async () => {
+    const full = lookupCase('paid-every-detail').body;
+    const answers = {
+        '192.0.1.1': { ...without(full, ['vpn.confidence']), place: {} },
+        '192.0.1.2': { ...without(full, ['place.latitude', 'place.longitude']), vpn: {} },
+        '192.0.1.3': { ...full, vpn: {}, place: {} },
+    };
+    const fetchImpl = async () => new Response(JSON.stringify({ results: answers, errors: {} }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+    });
+    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers) });
+    const { coverage } = out.structuredContent;
+
+    assert.deepEqual(coverage.not_included, PARTIAL_DETAILS);
+    assert.match(coverage.note, /^The fields in not_included were not returned/, 'one plan, so no word of a mixed batch');
+});
+
 test('an all-bogon batch declines to claim coverage', async () => {
     const stub = lookupServing({});
     const out = await toolsFor(stub.fetch).get('lookup_ips').handler({ ips: ['10.0.0.1', '192.168.1.1'] });
