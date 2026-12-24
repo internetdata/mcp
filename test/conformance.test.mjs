@@ -374,15 +374,32 @@ test('a batch joins the detail members its answers lack, whatever each address i
         '192.0.1.2': { ...without(full, ['place.latitude', 'place.longitude']), vpn: {} },
         '192.0.1.3': { ...full, vpn: {}, place: {} },
     };
-    const fetchImpl = async () => new Response(JSON.stringify({ results: answers, errors: {} }), {
-        status: 200, headers: { 'content-type': 'application/json' },
-    });
-    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers) });
-    const { coverage } = out.structuredContent;
+    const coverage = await batchCovered(answers);
 
     assert.deepEqual(coverage.not_included, PARTIAL_DETAILS);
     assert.match(coverage.note, /^The fields in not_included were not returned/, 'one plan, so no word of a mixed batch');
 });
+
+// A client's cache can hold answers from before its key's plan changed.
+test('a batch whose answers differ inside a detail object, or by it, says so', async () => {
+    const full = lookupCase('paid-every-detail').body;
+    const cut = without(full, ['vpn.confidence']);
+    const inside = await batchCovered({ '192.0.1.1': cut, '192.0.1.2': full });
+    assert.deepEqual(inside.not_included, ['vpn.confidence']);
+    assert.match(inside.note, /^The answers in this batch do not all carry the same fields/);
+
+    const whole = await batchCovered({ '192.0.1.1': cut, '192.0.1.2': lookupCase('free-answer').body });
+    assert.deepEqual(whole.not_included, [...LOOKUP_GATED_MEMBERS], 'the object named whole, not its member too');
+    assert.match(whole.note, /^The answers in this batch do not all carry the same fields/);
+});
+
+async function batchCovered(answers) {
+    const fetchImpl = async () => new Response(JSON.stringify({ results: answers, errors: {} }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+    });
+    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers) });
+    return out.structuredContent.coverage;
+}
 
 test('an all-bogon batch declines to claim coverage', async () => {
     const stub = lookupServing({});

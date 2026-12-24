@@ -71,8 +71,8 @@ const NOTE_BOGON = 'This is a private, reserved or otherwise non-routable addres
 const NOTE_UNKNOWN = 'No served answer was available to derive coverage from, so this batch says '
     + 'nothing about which datasets the plan covers.';
 
-const NOTE_MIXED = 'The answers in this batch do not all carry the same fields, and these lists are the '
-    + 'narrowest answer\'s.';
+const NOTE_MIXED = 'The answers in this batch do not all carry the same fields. These lists are the '
+    + 'narrowest answer\'s, with whatever another answer\'s own objects lack.';
 
 /**
  * Derives coverage from the answer body alone.
@@ -107,19 +107,21 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
  * so there two answers of one plan differ.
  */
 export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
-    const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => listsOf(b, KINDS.ip));
+    const answered = bodies.filter((b) => b['is_bogon'] !== true)
+        .map((b) => ({ body: b, lists: listsOf(b, KINDS.ip) }));
     if (answered.length === 0) {
         return { included: [], not_included: [], note: NOTE_UNKNOWN };
     }
-    const narrowest = answered.reduce((a, b) => (b.gated.length > a.gated.length ? b : a));
-    const notIncluded = [...narrowest.gated, ...new Set(answered.flatMap((a) => a.details))];
+    const { included, gated } = answered.map((a) => a.lists)
+        .reduce((a, b) => (b.gated.length > a.gated.length ? b : a));
+    // An object the narrowest answer lacks whole is named whole already.
+    const details = [...new Set(answered.flatMap((a) => a.lists.details))]
+        .filter((d) => !gated.includes(d.split('.')[0]));
+    const notIncluded = [...gated, ...details];
     const note = noteFor(notIncluded, KINDS.ip);
-    const alike = answered.every((a) => a.gated.length === narrowest.gated.length);
-    return {
-        included: narrowest.included,
-        not_included: notIncluded,
-        note: alike ? note : `${NOTE_MIXED} ${note}`,
-    };
+    const alike = answered.every((a) => a.lists.gated.length === gated.length
+        && !details.some((d) => served(a.body, d)));
+    return { included: included, not_included: notIncluded, note: alike ? note : `${NOTE_MIXED} ${note}` };
 }
 
 interface Lists {
