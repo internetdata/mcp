@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.4.5 - 2026-12-25
+
+### Fixes
+
+- Require client SDK 3.8.0: an octet with a leading zero is refused ([`f0d2746`](https://github.com/internetdata/mcp/commit/f0d27468d3176832f27cc1af09aefef425e47a4c))
+- Re-pin spec 2026.12.24 ([`cb11959`](https://github.com/internetdata/mcp/commit/cb119596ed5e3547563bd839f1cf3e89a9000ede))
+
 ## 4.4.4 - 2026-12-24
 
 ### Fixes
