@@ -617,6 +617,8 @@ test("an answer's list stays closed only where the spec says it never grows", ()
         .flatMap(([name, generated]) => specEnums(spec, spec.components.schemas[name], generated, name));
     assert.ok(lists.some((l) => !/never gains a value/.test(l.spec.description ?? '')),
         'the spec declares no list the API may add to, so this test checks nothing');
+    assert.deepEqual(lists.filter((l) => l.generated.enum !== undefined).map((l) => l.path),
+        ['Entitlement.plan.tier'], 'a plan\'s tier is the one closed list');
 
     for (const { path, spec: declared, generated } of lists) {
         if (/never gains a value/.test(declared.description ?? '')) {

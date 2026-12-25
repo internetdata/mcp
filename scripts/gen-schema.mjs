@@ -39,6 +39,12 @@ const ip = coverageMembers('LookupResponse', lookup, '/{ip}');
 const asn = coverageMembers('AsnLookupResponse', asnLookup, '/asn/{asn}');
 const domain = coverageMembers('DomainLookupResponse', domainLookup, '/domain/{domain}');
 
+// The one list the spec closes. Reworded there, it would open here with every check still green.
+const entitlement = schema('Entitlement');
+if (!Array.isArray(entitlement.properties.plan.properties.tier.enum)) {
+    throw new Error('the spec closes no plan.tier in the words CLOSED_LIST reads: update it');
+}
+
 const downloadsLimit = queryParam('/api/v2/database/downloads', 'limit');
 
 const out = `${banner()}
@@ -93,7 +99,7 @@ export const DB_CHECKSUMS_SCHEMA: ObjectSchema = ${ts(schema('DbChecksums'))};
 
 export const DOWNLOAD_SCHEMA: ObjectSchema = ${ts(schema('Download'))};
 
-export const ENTITLEMENT_SCHEMA: ObjectSchema = ${ts(schema('Entitlement'))};
+export const ENTITLEMENT_SCHEMA: ObjectSchema = ${ts(entitlement)};
 `;
 
 writeFileSync(resolve(root, 'src/schema.gen.ts'), out);
