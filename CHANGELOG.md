@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.4.6 - 2026-12-26
+
+### Fixes
+
+- Re-pin spec 2026.12.25: a place's region and how exact its point is ([`610c5c9`](https://github.com/internetdata/mcp/commit/610c5c9cb54d2c92704831007fc09afd33e0c6bc))
+- Name the tools, not the client library's methods, in a lookup's error ([`25d090a`](https://github.com/internetdata/mcp/commit/25d090a06df3d8afdc7da55b31e671aaa5788a14))
+
 ## 4.4.5 - 2026-12-25
 
 ### Fixes

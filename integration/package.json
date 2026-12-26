@@ -10,7 +10,7 @@
     },
     "dependencies": {
         "@modelcontextprotocol/client": "^2.2.0",
-        "internetdata-mcp": "^4.4.5"
+        "internetdata-mcp": "^4.4.6"
     },
     "scripts": {
         "test": "node --test test/*.test.mjs",
