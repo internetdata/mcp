@@ -335,9 +335,11 @@ test('a capped batch entry is that address\'s error, and the batch returns', asy
     }
 });
 
-// A paid plan can answer a detail object without some of its members: a VPN's confidence and a place's own point come
-// with every field alone. Which object is populated follows the address, so each answer names what its own lack.
-const PARTIAL_DETAILS = ['vpn.confidence', 'place.latitude', 'place.longitude'];
+// A paid plan can answer a detail object without some of its members: a VPN's confidence and a place's point,
+// with how exact it is, come with every field alone. Which object is populated follows the address, so each
+// answer names what its own lack.
+const PLACE_POINT = ['place.latitude', 'place.longitude', 'place.coord_precision'];
+const PARTIAL_DETAILS = ['vpn.confidence', ...PLACE_POINT];
 
 function without(body, paths) {
     const cut = structuredClone(body);
@@ -371,7 +373,7 @@ test('a batch joins the detail members its answers lack, whatever each address i
     const full = lookupCase('paid-every-detail').body;
     const answers = {
         '192.0.1.1': { ...without(full, ['vpn.confidence']), place: {} },
-        '192.0.1.2': { ...without(full, ['place.latitude', 'place.longitude']), vpn: {} },
+        '192.0.1.2': { ...without(full, PLACE_POINT), vpn: {} },
         '192.0.1.3': { ...full, vpn: {}, place: {} },
     };
     const coverage = await batchCovered(answers);
