@@ -56,9 +56,13 @@ const AGENT_VERDICT = 'The answer\'s `user_agent` then names the agent and says 
     + 'address bears it out, so a crawler forging its agent reads `spoofed`. An answer without '
     + '`user_agent` did not check the agent, which is no verdict either way.';
 
+// The client SDK refuses such an agent too, under its own name for the option, which neither tool takes.
+const AGENT = z.string().refine((agent) => agent.isWellFormed(),
+    'must be well-formed Unicode, with no lone surrogate');
+
 const LOOKUP_INPUT = z.strictObject({
     ip: z.string().describe('The IPv4 or IPv6 address to look up.'),
-    user_agent: z.string().optional().describe(
+    user_agent: AGENT.optional().describe(
         `The \`User-Agent\` a client at this address sent. ${AGENT_VERDICT}`),
 });
 
@@ -70,7 +74,7 @@ const LOOKUP_INPUT = z.strictObject({
 // misspelled argument would, so it is refused by name instead.
 const LOOKUP_BATCH_INPUT = z.strictObject({
     ips: z.array(z.string()).min(1).describe('The IPv4 or IPv6 addresses to look up.'),
-    user_agents: z.record(z.string(), z.string()).optional().describe(
+    user_agents: z.record(z.string(), AGENT).optional().describe(
         'Each address\'s `User-Agent`, keyed by the address as `ips` spells it. An address left '
         + `out sends none. ${AGENT_VERDICT}`),
 }).superRefine(({ ips, user_agents }, ctx) => {
@@ -388,7 +392,12 @@ function entryMessage(failed: ClientError, single: boolean): string {
         return `${failed.message}. With this key, pass at most ${FREE_SINGLE_LOOKUPS} addresses at a time, `
             + 'which are looked up one at a time.';
     }
-    return failed.message;
+    return inToolNames(failed.message);
+}
+
+// The client SDK's messages name its own methods, and a model has only the tools they stand for.
+function inToolNames(message: string): string {
+    return message.replace(/\blookupAsn\b/g, 'lookup_asn').replace(/\blookupDomain\b/g, 'lookup_domain');
 }
 
 /** One address looked up on its own, its failure kept as that address's answer. */
@@ -671,7 +680,7 @@ function toolError(err: unknown): CallToolResult {
 function errorDetail(err: unknown): Record<string, unknown> {
     const known = asClientError(err);
     if (known !== undefined) {
-        const message = cappedBasics(known) === undefined ? known.message : CAPPED_MESSAGE;
+        const message = cappedBasics(known) === undefined ? inToolNames(known.message) : CAPPED_MESSAGE;
         return { kind: known.kind, message: message, retryable: known.retryable === true };
     }
     const rejected = asZodError(err);

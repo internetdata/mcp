@@ -719,6 +719,38 @@ test('a rejected argument is the model\'s to fix, not an internal failure', asyn
     }
 });
 
+// The client SDK words its errors for a developer, with the names of its own methods. A model has none of
+// those, so each has to reach it as the tool it does have.
+test('an error names tools, never the client SDK\'s own names', async () => {
+    const tools = byName(freeServer([]));
+    const text = async (name, args) => JSON.parse((await tools.get(name).handler(args)).content[0].text);
+
+    const notAddress = (await text('lookup_ip', { ip: 'AS13335' })).error;
+    const inList = (await text('lookup_ips', { ips: ['AS13335', '9.9.9.1'] })).results['AS13335'].error;
+
+    for (const error of [notAddress, inList]) {
+        assert.equal(error.kind, 'bad_request');
+        assert.doesNotMatch(error.message, /[a-z][A-Z]/, 'a camelCase name is the SDK\'s');
+        assert.match(error.message, /lookup_asn.*lookup_domain/);
+    }
+});
+
+test('an agent that is not well-formed is refused under each tool\'s own argument', async () => {
+    const calls = [];
+    const tools = byName(freeServer(calls));
+    const cases = [
+        ['lookup_ip', { ip: '9.9.9.1', user_agent: '\ud800' }, /at user_agent$/m],
+        ['lookup_ips', { ips: ['9.9.9.1'], user_agents: { '9.9.9.1': '\ud800' } }, /at user_agents\["9\.9\.9\.1"\]$/m],
+    ];
+    for (const [name, args, where] of cases) {
+        const { error } = JSON.parse((await tools.get(name).handler(args)).content[0].text);
+        assert.equal(error.kind, 'invalid_argument', name);
+        assert.match(error.message, /well-formed Unicode/, name);
+        assert.match(error.message, where, name);
+    }
+    assert.deepEqual(calls, [], 'refused before any request');
+});
+
 // zod rejects an array argument one issue per bad element. Spelled out in full, a
 // megabyte of numbers passed as `ips` would come back as tens of megabytes of text.
 test('a rejection lists its first ten issues and counts the rest', async () => {
