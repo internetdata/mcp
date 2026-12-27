@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.4.8 - 2026-12-27
+
+### Fixes
+
+- Coverage never names a deprecated field as one a plan leaves out ([`6c56a54`](https://github.com/internetdata/mcp/commit/6c56a541ea87da323d14b6382055f288cc419aa6))
+
 ## 4.4.7 - 2026-12-27
 
 ### Fixes
