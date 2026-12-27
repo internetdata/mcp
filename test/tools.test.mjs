@@ -735,12 +735,14 @@ test('an error names tools, never the client SDK\'s own names', async () => {
     }
 });
 
-test('an agent that is not well-formed is refused under each tool\'s own argument', async () => {
+test('text that is not well-formed is refused under each tool\'s own argument', async () => {
     const calls = [];
     const tools = byName(freeServer(calls));
     const cases = [
         ['lookup_ip', { ip: '9.9.9.1', user_agent: '\ud800' }, /at user_agent$/m],
         ['lookup_ips', { ips: ['9.9.9.1'], user_agents: { '9.9.9.1': '\ud800' } }, /at user_agents\["9\.9\.9\.1"\]$/m],
+        ['database_metadata', { dataset_id: '\ud800' }, /at dataset_id$/m],
+        ['database_checksum', { dataset_id: '\ud800', format: 'csvgz' }, /at dataset_id$/m],
     ];
     for (const [name, args, where] of cases) {
         const { error } = JSON.parse((await tools.get(name).handler(args)).content[0].text);

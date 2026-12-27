@@ -50,19 +50,19 @@ const VERSIONED_ID = 'A VERSIONED database ID, from `versions[].id` in `list_dat
 // the call answered as if it had never been passed.
 const NO_INPUT = z.strictObject({});
 
+// The client SDK refuses such text too, but under its own option's name, which no tool takes.
+const WELL_FORMED = z.string().refine((text) => text.isWellFormed(),
+    'must be well-formed Unicode, with no lone surrogate');
+
 // An agent sent can still come back without a verdict, and a model must not read that
 // absence as one either way. No length cap: the API cuts a long agent rather than refusing it.
 const AGENT_VERDICT = 'The answer\'s `user_agent` then names the agent and says whether this '
     + 'address bears it out, so a crawler forging its agent reads `spoofed`. An answer without '
     + '`user_agent` did not check the agent, which is no verdict either way.';
 
-// The client SDK refuses such an agent too, under its own name for the option, which neither tool takes.
-const AGENT = z.string().refine((agent) => agent.isWellFormed(),
-    'must be well-formed Unicode, with no lone surrogate');
-
 const LOOKUP_INPUT = z.strictObject({
     ip: z.string().describe('The IPv4 or IPv6 address to look up.'),
-    user_agent: AGENT.optional().describe(
+    user_agent: WELL_FORMED.optional().describe(
         `The \`User-Agent\` a client at this address sent. ${AGENT_VERDICT}`),
 });
 
@@ -74,7 +74,7 @@ const LOOKUP_INPUT = z.strictObject({
 // misspelled argument would, so it is refused by name instead.
 const LOOKUP_BATCH_INPUT = z.strictObject({
     ips: z.array(z.string()).min(1).describe('The IPv4 or IPv6 addresses to look up.'),
-    user_agents: z.record(z.string(), AGENT).optional().describe(
+    user_agents: z.record(z.string(), WELL_FORMED).optional().describe(
         'Each address\'s `User-Agent`, keyed by the address as `ips` spells it. An address left '
         + `out sends none. ${AGENT_VERDICT}`),
 }).superRefine(({ ips, user_agents }, ctx) => {
@@ -142,11 +142,11 @@ const TRUNCATED_SCHEMA = {
 };
 
 const METADATA_INPUT = z.strictObject({
-    dataset_id: z.string().describe(VERSIONED_ID),
+    dataset_id: WELL_FORMED.describe(VERSIONED_ID),
 });
 
 const CHECKSUM_INPUT = z.strictObject({
-    dataset_id: z.string().describe(VERSIONED_ID),
+    dataset_id: WELL_FORMED.describe(VERSIONED_ID),
     format: FORMATS.describe('Which published file to digest.'),
 });
 
