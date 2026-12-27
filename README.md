@@ -107,7 +107,7 @@ Each lookup comes back with a `coverage` block beside it:
 
 This matters more here than in a normal client library. A field missing from a result means your plan doesn't include it, never "we checked and found nothing" - and a model reading the result on its own will otherwise treat the absence as a negative answer. `coverage` states the difference explicitly so it can't. A paid field inside an object every plan gets, such as `location.city`, is named by its path.
 
-Once your organization has used its quota, or a paid plan its overage cap, the API refuses a lookup, and the tool returns that as an error, `quota_exceeded`, with no answer in it and `retryable` false, so your assistant tells you rather than trying again. In `lookup_ips`, each refused address's entry is that error, and the rest of the list is answered as usual. An answer carries `cap_reached`, which is false; one that read true would be returned as the same error, carrying its basics as `result`.
+Once your organization has used its quota, or a paid plan its overage cap, the API refuses a lookup, and the tool returns that as an error, `quota_exceeded`, with no answer in it and `retryable` false, so your assistant tells you rather than trying again. In `lookup_ips`, each refused address's entry is that error, and the rest of the list is answered as usual. An answer whose `cap_reached` read true would be returned as the same error, carrying its basics as `result`; the API sends none today.
 
 ## Two spellings of a database ID
 

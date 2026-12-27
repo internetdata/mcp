@@ -157,8 +157,8 @@ const DOWNLOADS_INPUT = z.strictObject({
 });
 
 // What a capped lookup tells the model, in place of the answer it would read as whole. The API
-// refuses a spent quota with a 429 instead since 2026-12-04, sending `cap_reached: false` on every
-// answer, but the client SDK still raises on a `true` one. It names no figure and no plan.
+// refuses a spent quota with a 429 instead since 2026-12-04, but the client SDK still raises on an
+// answer whose `cap_reached` is true. It names no figure and no plan.
 const CAPPED_MESSAGE = 'This organization\'s quota is used up, so the API answered with the '
     + 'basics alone, in `result`. It is not a full answer: a field missing from it was never '
     + 'checked, and its absence is no negative result. Tell the user, rather than answering from the '

@@ -19,7 +19,9 @@ import addFormats from 'ajv-formats';
 import {
     ASN_LOOKUP_GATED_MEMBERS, createTools, DOMAIN_LOOKUP_GATED_MEMBERS, LOOKUP_GATED_MEMBERS,
 } from '../dist/index.js';
-import { LOOKUP_MARKERS } from '../dist/schema.gen.js';
+import {
+    ASN_LOOKUP_RESULT_SCHEMA, DOMAIN_LOOKUP_RESULT_SCHEMA, LOOKUP_MARKERS, LOOKUP_RESULT_SCHEMA,
+} from '../dist/schema.gen.js';
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
 
@@ -55,10 +57,17 @@ function lookupServing(body) {
 }
 
 const CALLS = {
-    lookup: { tool: 'lookup_ip', arg: 'ip', gated: LOOKUP_GATED_MEMBERS },
-    lookupAsn: { tool: 'lookup_asn', arg: 'asn', gated: ASN_LOOKUP_GATED_MEMBERS },
-    lookupDomain: { tool: 'lookup_domain', arg: 'domain', gated: DOMAIN_LOOKUP_GATED_MEMBERS },
+    lookup: { tool: 'lookup_ip', arg: 'ip', gated: LOOKUP_GATED_MEMBERS, schema: LOOKUP_RESULT_SCHEMA },
+    lookupAsn: { tool: 'lookup_asn', arg: 'asn', gated: ASN_LOOKUP_GATED_MEMBERS, schema: ASN_LOOKUP_RESULT_SCHEMA },
+    lookupDomain: {
+        tool: 'lookup_domain', arg: 'domain', gated: DOMAIN_LOOKUP_GATED_MEMBERS, schema: DOMAIN_LOOKUP_RESULT_SCHEMA,
+    },
 };
+
+// The members no coverage list names: one that marks the answer rather than reports on a dataset, and a
+// deprecated one, whose replacement is beside it.
+const unlisted = (call) => Object.entries(CALLS[call].schema.properties)
+    .filter(([m, node]) => LOOKUP_MARKERS.includes(m) || node.deprecated === true).map(([m]) => m);
 
 const lookupCase = (name) => data.lookup.find((c) => c.name === name);
 
@@ -82,8 +91,7 @@ test('every lookup fixture reports exactly the members it did not cover', async 
         const expected = CALLS[c.call].gated.filter((m) => !carries(c.body, m));
         assert.deepEqual(got.coverage.not_included, expected, `${c.name}: not_included`);
         assert.deepEqual(got.result, c.body, `${c.name}: result is the served body, verbatim`);
-        // cap_reached marks the answer rather than report on a dataset, so no list names it.
-        for (const m of c.expect.absent.filter((x) => !LOOKUP_MARKERS.includes(x))) {
+        for (const m of c.expect.absent.filter((x) => !unlisted(c.call).includes(x))) {
             assert.ok(got.coverage.not_included.includes(m), `${c.name}: ${m} is absent but not reported`);
         }
         for (const m of got.coverage.included) {
@@ -109,6 +117,23 @@ test('a free answer names every gated member as not covered, nested ones by path
 test('a paid answer that found nothing reports full coverage, not absence', async () => {
     for (const name of ['paid-full-shape', 'asn-paid-answer', 'domain-paid-answer']) {
         const { structuredContent: { coverage } } = await lookedUp(lookupCase(name));
+        assert.deepEqual(coverage.not_included, [], name);
+        assert.match(coverage.note, /real negative result/, name);
+    }
+});
+
+// The API may stop sending a member it deprecated whatever the plan, so a full answer without one is still full:
+// told that a higher plan answers it, a model would offer a plan its user already has.
+test('a full answer without its deprecated members still reports full coverage', async () => {
+    for (const name of ['paid-full-shape', 'asn-paid-answer', 'domain-paid-answer']) {
+        const c = lookupCase(name);
+        const gone = unlisted(c.call);
+        assert.ok(gone.some((m) => m.endsWith('hosted_domains')), `${name}: the spec deprecates a member to leave out`);
+        const body = Object.fromEntries(Object.entries(c.body).filter(([m]) => !gone.includes(m)));
+
+        const { structuredContent: { result, coverage } } = await lookedUp({ ...c, body: body });
+
+        assert.deepEqual(result, body, name);
         assert.deepEqual(coverage.not_included, [], name);
         assert.match(coverage.note, /real negative result/, name);
     }

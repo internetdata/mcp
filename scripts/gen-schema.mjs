@@ -29,11 +29,11 @@ const lookup = schema('LookupResponse');
 const asnLookup = schema('AsnLookupResponse');
 const domainLookup = schema('DomainLookupResponse');
 
-// Members that mark an answer rather than report on a dataset. `cap_reached` is on
-// every answer to a key and says whether it has every field, so it is neither
-// something a plan covers nor something whose absence means anything: it stays out
-// of every coverage list. Checked against the spec, so a rename there fails this
-// script rather than quietly turning a marker into a dataset.
+// Members that mark an answer rather than report on a dataset. `cap_reached` says
+// whether an answer to a key has every field, so it is neither something a plan
+// covers nor something whose absence means anything: it stays out of every coverage
+// list. Checked against the spec, so a rename there fails this script rather than
+// quietly turning a marker into a dataset.
 const markers = ['cap_reached'];
 const ip = coverageMembers('LookupResponse', lookup, '/{ip}');
 const asn = coverageMembers('AsnLookupResponse', asnLookup, '/asn/{asn}');
@@ -114,6 +114,8 @@ console.log(`src/schema.gen.ts  (spec ${spec.info.version}, ${ip.all.length} add
 // under a false flag, so none of its members is named here: see detailMembers.
 // A member named for its lookup's own query parameter (`user_agent`) answers that
 // parameter, not the plan, and is absent when none was sent: it stays out, as a marker does.
+// So does a deprecated member, which the API may stop sending on every plan: its replacement
+// is listed beside it.
 function coverageMembers(name, answer, path) {
     for (const m of markers) {
         if (!(m in answer.properties)) {
@@ -127,7 +129,8 @@ function coverageMembers(name, answer, path) {
     const params = (operation.parameters ?? []).filter((q) => q.in === 'query');
     const skipped = [...markers, ...params.map((q) => q.name)];
     const required = answer.required ?? [];
-    const top = Object.keys(answer.properties).filter((m) => !skipped.includes(m));
+    const top = Object.keys(answer.properties)
+        .filter((m) => !skipped.includes(m) && answer.properties[m].deprecated !== true);
     const nested = required.flatMap((m) => {
         const member = answer.properties[m];
         if (member.type !== 'object' || member.properties === undefined || member.required === undefined) {
