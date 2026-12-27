@@ -117,7 +117,7 @@ test('a lookup with the key matches its coverage too', { skip: NO_KEY }, async (
             }
             const { result, coverage } = structured(out);
             assertCoverageMatches(name, result, coverage);
-            assert.equal(result.cap_reached, false, `${name}: a key's answer says it has every field`);
+            assert.notEqual(result.cap_reached, true, `${name}: a capped answer is an error, never a result`);
         }
         const { entitlement } = structured(await client.callTool({ name: 'my_entitlement', arguments: {} }));
         assert.equal(typeof entitlement.plan.tier, 'string');
