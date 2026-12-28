@@ -613,8 +613,11 @@ const GENERATED_FROM = {
 
 test("an answer's list stays closed only where the spec says it never grows", () => {
     const spec = JSON.parse(readFileSync(new URL('../spec/openapi.json', import.meta.url), 'utf8'));
-    const lists = Object.entries(GENERATED_FROM)
+    const declaredLists = Object.entries(GENERATED_FROM)
         .flatMap(([name, generated]) => specEnums(spec, spec.components.schemas[name], generated, name));
+    assert.deepEqual(declaredLists.filter((l) => l.generated === undefined).map((l) => l.path),
+        ['LookupResponse.dcproxy.match'], 'a member is left out only where no answer has it');
+    const lists = declaredLists.filter((l) => l.generated !== undefined);
     assert.ok(lists.some((l) => !/never gains a value/.test(l.spec.description ?? '')),
         'the spec declares no list the API may add to, so this test checks nothing');
     assert.deepEqual(lists.filter((l) => l.generated.enum !== undefined).map((l) => l.path),

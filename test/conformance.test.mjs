@@ -273,8 +273,9 @@ test('an IPv4-mapped address is the IPv4 address it carries, keyed as passed', a
 // Each case serves a value no published list holds. Every tool hands it back as served,
 // and its schema admits it, but for a list the spec says never gains a value (a plan's
 // tier): that value is refused by its `enum` alone. A case's paths are the API answer's,
-// which my_entitlement answers under `entitlement`.
+// which my_entitlement answers under `entitlement` and a lookup under `result`.
 const VOCABULARY_TOOLS = {
+    lookup: { name: 'lookup_ip', under: ['result'], args: (target) => ({ ip: target }) },
     myEntitlement: { name: 'my_entitlement', under: ['entitlement'] },
     listDatabases: { name: 'list_databases', under: [] },
     listDownloads: { name: 'list_downloads', under: [] },
@@ -284,9 +285,9 @@ test('a value the API adds to a list comes back as served, and only a closed lis
     const ajv = new Ajv({ strict: false, allErrors: true });
     addFormats(ajv);
     for (const c of data.vocabulary.cases) {
-        const { name, under } = VOCABULARY_TOOLS[c.call];
+        const { name, under, args = () => ({}) } = VOCABULARY_TOOLS[c.call];
         const def = toolsFor(serving(c.answer).fetch).get(name);
-        const out = await def.handler({});
+        const out = await def.handler(args(c.target));
         assert.equal(out.isError, undefined, `${c.name}: ${out.content[0].text}`);
 
         const refused = [];
@@ -391,6 +392,18 @@ test('an empty detail object names nothing: its flag is false', async () => {
 
     assert.deepEqual(coverage.not_included, []);
     assert.match(coverage.note, /real negative result/);
+});
+
+// One schema declares the three details, while no datacenter proxy's answer says how it matched.
+test('a proxy detail lacks its match by plan for a residential or mobile proxy alone', async () => {
+    const full = lookupCase('paid-every-detail');
+    assert.ok(full.body.resproxy.match && full.body.mobproxy.match && full.body.dcproxy.provider);
+    assert.equal(full.body.dcproxy.match, undefined);
+    const whole = await lookedUp(full);
+    assert.deepEqual(whole.structuredContent.coverage.not_included, []);
+
+    const cut = await lookedUp({ ...full, body: without(full.body, ['resproxy.match', 'mobproxy.match']) });
+    assert.deepEqual(cut.structuredContent.coverage.not_included, ['resproxy.match', 'mobproxy.match']);
 });
 
 // An address that is neither a VPN nor a place has nothing cut from it, which is no narrower a plan.
