@@ -784,6 +784,20 @@ test('a rejection lists its first ten issues and counts the rest', async () => {
     }
 });
 
+// The name goes into the request's path, where these ask for another path than a domain's.
+test('lookup_domain refuses text that would ask another path, before any request', async () => {
+    const stub = serving({});
+    const def = byName(stub.fetch).get('lookup_domain');
+    for (const text of ['', '.', '..', '../8.8.8.8', 'https://example.com/']) {
+        const out = await def.handler({ domain: text });
+        assert.equal(out.isError, true, JSON.stringify(text));
+        const { error } = JSON.parse(out.content[0].text);
+        assert.equal(error.kind, 'bad_request', JSON.stringify(text));
+        assert.equal(error.retryable, false, JSON.stringify(text));
+    }
+    assert.equal(stub.state.calls, 0, 'a refused name must not reach the API');
+});
+
 // Every tool publishes `additionalProperties: false` and holds to it: an argument
 // it does not take is refused by name, before any request. A lenient tool dropped
 // a misspelled optional one and answered as if it had never been passed, so
@@ -866,6 +880,18 @@ test('a blank variable counts as unset, and every value is trimmed', () => {
     assert.deepEqual(
         clientOptions({ INTERNETDATA_API_KEY: ' key-1\n', INTERNETDATA_BASE_URL: ' https://api.test/ ' }),
         { apiKey: 'key-1', baseUrl: 'https://api.test/' });
+});
+
+// Such a URL parses with the password's first half as a port, and the key would go to the user's name as a host.
+test('a base URL whose password names another host is refused, so the key goes nowhere', () => {
+    const { refused, accepted } = data.baseUrlLogin;
+    const build = (url) => new InternetData(clientOptions({ INTERNETDATA_API_KEY: 'k', INTERNETDATA_BASE_URL: url }));
+    for (const url of refused) {
+        assert.throws(() => build(url), { kind: 'bad_request' }, url);
+    }
+    for (const url of accepted) {
+        assert.doesNotThrow(() => build(url), url);
+    }
 });
 
 // What reaches the API from the installed entry point, given a padded base URL
