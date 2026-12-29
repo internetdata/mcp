@@ -1161,6 +1161,31 @@ function freeFormPaths(node, path = '') {
         ...Object.entries(node).flatMap(([k, v]) => freeFormPaths(v, `${path}/${k}`)),
     ];
 }
+// An assistant that cuts a long answer shows the model its start, so a note written after the answer is the first
+// thing lost: at the end of 60 addresses it sat 200,000 characters in.
+test('each lookup writes what its answer cannot be read without ahead of it', async () => {
+    const asn = data.lookup.find((c) => c.name === 'asn-paid-answer').body;
+    const long = { ...asn, peers: Array.from({ length: 101 }, (_, i) => i + 1) };
+    const batch = async (input) => {
+        const { ips } = JSON.parse(await input.text());
+        return new Response(JSON.stringify({
+            results: Object.fromEntries(ips.map((ip) => [ip, answerFor(ip)])), errors: {},
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    const domain = data.lookup.find((c) => c.name === 'domain-free-answer').body;
+    for (const [name, args, fetchImpl, order] of [
+        ['lookup_ip', { ip: '9.9.9.9' }, serving(answerFor('9.9.9.9')).fetch, ['coverage', 'result']],
+        ['lookup_ips', { ips: ['9.9.9.9', '9.9.9.10'] }, batch, ['coverage', 'results']],
+        ['lookup_ips', { ips: ['10.0.0.1'] }, batch, ['coverage', 'results']],
+        ['lookup_asn', { asn: 6939 }, serving(long).fetch, ['coverage', 'truncated', 'result']],
+        ['lookup_domain', { domain: 'example.com' }, serving(domain).fetch, ['coverage', 'result']],
+    ]) {
+        const out = await byName(fetchImpl).get(name).handler(args);
+        const written = JSON.parse(out.content[0].text);
+        assert.deepEqual(Object.keys(written), order, name);
+        assert.equal(Object.keys(written.coverage)[0], 'note', name);
+    }
+});
 
 test('lookup_asn answers a big AS\'s first 100 of each long list and says how many there are', async () => {
     const paid = data.lookup.find((c) => c.name === 'asn-paid-answer').body;
@@ -1202,7 +1227,7 @@ test('lookup_asn answers a big AS\'s first 100 of each long list and says how ma
         .get('lookup_asn').handler({ asn: 64500 });
     assert.equal(small.structuredContent.truncated, undefined, 'a small AS answers whole');
     assert.equal(small.structuredContent.result.prefixes.length, 3);
-    assert.deepEqual(Object.keys(small.structuredContent), ['result', 'coverage']);
+    assert.deepEqual(Object.keys(small.structuredContent), ['coverage', 'result']);
 });
 
 // Each list lookup_asn may cut is one the spec answers, so a renamed member fails here

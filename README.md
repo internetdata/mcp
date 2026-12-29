@@ -92,16 +92,16 @@ Usage counts against your organization's quota, from `window_start` to `window_e
 
 ## Reading a result
 
-Each lookup comes back with a `coverage` block beside it:
+Each lookup comes back with a `coverage` block, ahead of the answer so that an assistant that cuts a long one still reads it:
 
 ```json
 {
-  "result": { "ip": "146.70.116.130", "is_bogon": false, "is_tor": false, "location": { "country": "AT", "...": "..." }, "...": "..." },
   "coverage": {
+    "note": "The fields in not_included were not returned, because this API key's plan does not include them; a higher paid plan does (https://internetdata.io/pricing). ...",
     "included": ["ip", "is_bogon", "is_tor", "is_relay", "tor", "relay", "location", "asn", "..."],
-    "not_included": ["is_vpn", "is_hosting", "vpn", "whois", "location.city", "..."],
-    "note": "The fields in not_included were not returned, because this API key's plan does not include them; a higher paid plan does (https://internetdata.io/pricing). ..."
-  }
+    "not_included": ["is_vpn", "is_hosting", "vpn", "whois", "location.city", "..."]
+  },
+  "result": { "ip": "146.70.116.130", "is_bogon": false, "is_tor": false, "location": { "country": "AT", "...": "..." }, "...": "..." }
 }
 ```
 

@@ -88,9 +88,9 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
     const notIncluded = [...gated, ...details];
     const bogon = kind === 'ip' && body['is_bogon'] === true;
     return {
+        note: bogon ? NOTE_BOGON : noteFor(notIncluded, KINDS[kind]),
         included: included,
         not_included: notIncluded,
-        note: bogon ? NOTE_BOGON : noteFor(notIncluded, KINDS[kind]),
     };
 }
 
@@ -110,7 +110,7 @@ export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
     const answered = bodies.filter((b) => b['is_bogon'] !== true)
         .map((b) => ({ body: b, lists: listsOf(b, KINDS.ip) }));
     if (answered.length === 0) {
-        return { included: [], not_included: [], note: NOTE_UNKNOWN };
+        return { note: NOTE_UNKNOWN, included: [], not_included: [] };
     }
     const { included, gated } = answered.map((a) => a.lists)
         .reduce((a, b) => (b.gated.length > a.gated.length ? b : a));
@@ -121,7 +121,7 @@ export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
     const note = noteFor(notIncluded, KINDS.ip);
     const alike = answered.every((a) => a.lists.gated.length === gated.length
         && !details.some((d) => served(a.body, d)));
-    return { included: included, not_included: notIncluded, note: alike ? note : `${NOTE_MIXED} ${note}` };
+    return { note: alike ? note : `${NOTE_MIXED} ${note}`, included: included, not_included: notIncluded };
 }
 
 interface Lists {

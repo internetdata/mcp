@@ -310,7 +310,7 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
                 const body = wireBody(await ctx.client.lookupAsn(asn));
                 const { result, truncated } = cutAsnLists(asn, body);
                 const coverage = coverageOf(body, 'asn');
-                return ok({ result: result, coverage: coverage, ...(truncated && { truncated: truncated }) });
+                return ok({ coverage: coverage, ...(truncated && { truncated: truncated }), result: result });
             },
         },
         {
@@ -341,7 +341,7 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
             handler: async (args) => {
                 const { domain } = DOMAIN_INPUT.parse(args);
                 const body = wireBody(await ctx.client.lookupDomain(domain));
-                return ok({ result: body, coverage: coverageOf(body, 'domain') });
+                return ok({ coverage: coverageOf(body, 'domain'), result: body });
             },
         },
     ];
@@ -350,7 +350,7 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
 async function lookupIp(ctx: ToolContext, args: Record<string, unknown>): Promise<CallToolResult> {
     const { ip, user_agent } = LOOKUP_INPUT.parse(args);
     const body = wireBody(await ctx.client.lookup(ip, { userAgent: user_agent }));
-    return ok({ result: body, coverage: coverageOf(body) });
+    return ok({ coverage: coverageOf(body), result: body });
 }
 
 async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promise<CallToolResult> {
@@ -380,7 +380,7 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
         results.push([addr, body]);
         served.push(body);
     }
-    return ok({ results: Object.fromEntries(results), coverage: batchCoverage(served) });
+    return ok({ coverage: batchCoverage(served), results: Object.fromEntries(results) });
 }
 
 /** A failed address's message: a capped one not answered in full, a refused batch how to pass one. */
@@ -649,6 +649,10 @@ function guard(handler: ToolDef['handler']): ToolDef['handler'] {
  * summary beside it. The coverage note lives inside the structure, so writing
  * it once puts it in front of both a client that reads `structuredContent` and
  * one that only renders `content`.
+ *
+ * The text keeps the order given, and an assistant cuts a long one and shows the
+ * model its start. So what the answer cannot be read without goes ahead of it:
+ * `coverage`, the note first, and `truncated`.
  */
 function ok(structured: Record<string, unknown>): CallToolResult {
     return {
