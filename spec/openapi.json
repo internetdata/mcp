@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.12.27.2"
+    "version": "2026.12.29"
   },
   "servers": [
     {
@@ -36,6 +36,11 @@
       "name": "API keys",
       "description": "Creating, listing and rotating credentials.",
       "x-displayName": "API keys"
+    },
+    {
+      "name": "Database delivery",
+      "description": "Webhooks and storage that receive each new build.",
+      "x-displayName": "Database delivery"
     },
     {
       "name": "Authorization",
@@ -705,6 +710,730 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations": {
+      "get": {
+        "operationId": "deliveryListDestinations",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "List",
+        "description": "Lists your organization's delivery destinations with their health, and the limit for\neach kind.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The organization's destinations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDestinationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "deliveryCreateDestination",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Create",
+        "description": "Creates a destination: a webhook that is told about each new build, or storage of\nyours that each new build is written to. A new destination is a draft, and a draft\nreceives nothing.\n\nOnly `kind` and `name` are required. Everything Update takes can be included, and an\ninvalid field creates nothing.\n\nThe response tells you what to do outside this API. `setup` carries the IAM policies\nfor Amazon S3, the service account and verification file for Google Cloud Storage,\nor the public key for SFTP, and `signing_secret` is a webhook's secret.\n`destination.next` is the step to take from there.\n\nAn S3 role can be named before it exists: send the ARN it will have, then create it\nwith `setup.trust_policy`.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The destination, with its setup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDestinationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DeliveryInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}": {
+      "get": {
+        "operationId": "deliveryGetDestination",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Get",
+        "description": "Returns one destination and the `setup` your side needs for it.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The destination, with its setup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDestinationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          }
+        }
+      },
+      "put": {
+        "operationId": "deliveryUpdateDestination",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Update",
+        "description": "Updates a destination. Fields you leave out keep their values, but `config` replaces\nthe whole of the old one.\n\nA new location or credential returns the destination to a draft, which delivers\nagain after a passing Test and an Activate.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The destination, with its setup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDestinationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DeliveryInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deliveryDeleteDestination",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Delete",
+        "description": "Deletes a destination. Nothing more is delivered to it, and files already delivered\nare not touched.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "It succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRc"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/test": {
+      "post": {
+        "operationId": "deliveryTestDestination",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Test",
+        "description": "Checks the destination end to end. Storage has a small file written, read back and\ndeleted; a webhook receives a `database.test` event. Allow 90 seconds for a server\nthat is slow to answer.\n\nThe status is `200` whether or not the check passed: read `ok`, and `steps` for the\none that failed. API keys and connected apps share 30 tests an hour per\norganization.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result of each step.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryTestResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/DeliveryTooSoon"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/activate": {
+      "post": {
+        "operationId": "deliveryActivateDestination",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Activate",
+        "description": "Activates a draft. Delivery starts within about a minute with the current build of\neach database, and continues with every build after it.\n\nA draft can be activated once it has databases selected and Test has passed on its\npresent settings. When a key or a connected app set the destination up, the members\nwho manage deliveries are emailed.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The destination, with its setup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDestinationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/pause": {
+      "post": {
+        "operationId": "deliveryPauseDestination",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Pause",
+        "description": "Pauses an active destination. A file being sent at that moment still completes.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The destination, with its setup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDestinationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/resume": {
+      "post": {
+        "operationId": "deliveryResumeDestination",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Resume",
+        "description": "Resumes a paused destination and delivers what changed while it was paused. A\ndestination InternetData paused returns `PAUSED_BY_US`: contact support.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The destination, with its setup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryDestinationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/deliver": {
+      "post": {
+        "operationId": "deliveryDeliverNow",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Deliver now",
+        "description": "Delivers changed files right away. Set `full` to deliver every file again, at most\nonce an hour for a destination.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryNowRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The delivery is queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryNowResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DeliveryInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/DeliveryTooSoon"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/history": {
+      "get": {
+        "operationId": "deliveryDestinationHistory",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Destination history",
+        "description": "Returns one destination's deliveries and failures from the last 90 days, most recent\nfirst.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          },
+          {
+            "$ref": "#/components/parameters/DeliveryPageParam"
+          },
+          {
+            "$ref": "#/components/parameters/DeliveryPageSizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of attempts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/history": {
+      "get": {
+        "operationId": "deliveryHistory",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "History",
+        "description": "Returns the deliveries and failures of every destination from the last 90 days, most\nrecent first.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryPageParam"
+          },
+          {
+            "$ref": "#/components/parameters/DeliveryPageSizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of attempts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/webhook-attempts": {
+      "get": {
+        "operationId": "deliveryWebhookAttempts",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Webhook attempts",
+        "description": "Returns the events sent to a webhook with the response each one got.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          },
+          {
+            "$ref": "#/components/parameters/DeliveryLimitParam"
+          },
+          {
+            "$ref": "#/components/parameters/DeliveryIteratorParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The events sent, most recent first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryWebhookAttempts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DeliveryInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/webhook-attempts/{msg_id}/resend": {
+      "post": {
+        "operationId": "deliveryResendWebhook",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Resend",
+        "description": "Sends a webhook event again.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          },
+          {
+            "$ref": "#/components/parameters/DeliveryMessageIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "It succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRc"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/secret": {
+      "get": {
+        "operationId": "deliveryRevealSecret",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Signing secret",
+        "description": "Returns a webhook's signing secret, which your endpoint verifies each event with.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The signing secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliverySecret"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/delivery/destinations/{id}/secret/rotate": {
+      "post": {
+        "operationId": "deliveryRotateSecret",
+        "tags": [
+          "Database delivery"
+        ],
+        "summary": "Rotate secret",
+        "description": "Replaces a webhook's signing secret and returns the new one. Events verify against\nthe previous secret for another 24 hours.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DeliveryDestinationIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new signing secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryRotatedSecret"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/DeliveryConflict"
           }
         }
       }
@@ -3392,6 +4121,69 @@
           "type": "string",
           "format": "uuid"
         }
+      },
+      "DeliveryDestinationIdParam": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The destination's ID, as returned by List.\n",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "DeliveryMessageIdParam": {
+        "name": "msg_id",
+        "in": "path",
+        "required": true,
+        "description": "The `msg_id` of the event, as returned by Webhook attempts.\n",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "DeliveryPageParam": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "The page to return, starting at 1.\n",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "DeliveryPageSizeParam": {
+        "name": "page_size",
+        "in": "query",
+        "required": false,
+        "description": "The number of attempts per page.\n",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25
+        }
+      },
+      "DeliveryLimitParam": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "The number of events to return.\n",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 250,
+          "default": 50
+        }
+      },
+      "DeliveryIteratorParam": {
+        "name": "iterator",
+        "in": "query",
+        "required": false,
+        "description": "The `next` value of the previous response.\n",
+        "schema": {
+          "type": "string"
+        }
       }
     },
     "schemas": {
@@ -4075,6 +4867,768 @@
         "required": [
           "rc",
           "key"
+        ]
+      },
+      "DeliveryCreateRequest": {
+        "type": "object",
+        "description": "The destination to create.\n",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "webhook",
+              "s3",
+              "s3_compatible",
+              "gcs",
+              "azure_blob",
+              "sftp",
+              "ftps"
+            ],
+            "description": "The type of destination.\n"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "A label of your own.\n"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The location. Its fields depend on `kind`:\n\n| Kind | Fields |\n|---|---|\n| `webhook` | `url` |\n| `s3` | `bucket`, `region`, `roleArn`, `prefix` |\n| `s3_compatible` | `endpoint`, `bucket`, `region`, `prefix`, `pathStyle` |\n| `gcs` | `bucket`, `prefix` |\n| `azure_blob` | `prefix` (account and container are read from `sas_url`) |\n| `sftp` | `host`, `port`, `username`, `path`, and `auth`: `key` or `password` |\n| `ftps` | `host`, `port`, `username`, `path`, `skipCertVerify`, and `tls`: `explicit` or `implicit` |\n\nThe folder (`prefix` or `path`) and the port are optional.\n"
+          },
+          "secret": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The credential: `accessKeyId` with `secretAccessKey` for `s3_compatible`, or\n`password` for `ftps` and password logins over `sftp`. It is stored\nencrypted and no response contains it.\n"
+          },
+          "sas_url": {
+            "type": "string",
+            "description": "The container SAS URL for `azure_blob`, with read, add, create, write,\ndelete and list permissions.\n"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/DeliveryMode"
+          },
+          "retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650,
+            "nullable": true,
+            "description": "The number of days `archive` keeps a build. Null keeps every build.\n"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryFileChoice"
+            },
+            "description": "The databases to deliver and their formats. This replaces the present\nselection.\n"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ]
+      },
+      "DeliveryUpdateRequest": {
+        "type": "object",
+        "description": "The fields to change.\n",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "A label of your own.\n"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The location. Its fields depend on `kind`:\n\n| Kind | Fields |\n|---|---|\n| `webhook` | `url` |\n| `s3` | `bucket`, `region`, `roleArn`, `prefix` |\n| `s3_compatible` | `endpoint`, `bucket`, `region`, `prefix`, `pathStyle` |\n| `gcs` | `bucket`, `prefix` |\n| `azure_blob` | `prefix` (account and container are read from `sas_url`) |\n| `sftp` | `host`, `port`, `username`, `path`, and `auth`: `key` or `password` |\n| `ftps` | `host`, `port`, `username`, `path`, `skipCertVerify`, and `tls`: `explicit` or `implicit` |\n\nThe folder (`prefix` or `path`) and the port are optional.\n"
+          },
+          "secret": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The credential: `accessKeyId` with `secretAccessKey` for `s3_compatible`, or\n`password` for `ftps` and password logins over `sftp`. It is stored\nencrypted and no response contains it.\n"
+          },
+          "sas_url": {
+            "type": "string",
+            "description": "The container SAS URL for `azure_blob`, with read, add, create, write,\ndelete and list permissions.\n"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/DeliveryMode"
+          },
+          "retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650,
+            "nullable": true,
+            "description": "The number of days `archive` keeps a build. Null keeps every build.\n"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryFileChoice"
+            },
+            "description": "The databases to deliver and their formats. This replaces the present\nselection.\n"
+          },
+          "reset_host_key": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Forgets the pinned host key of an `sftp` server whose key you replaced. The\nnext test pins the new one.\n"
+          }
+        }
+      },
+      "DeliveryMode": {
+        "type": "string",
+        "enum": [
+          "mirror",
+          "archive"
+        ],
+        "description": "`mirror` (the default) overwrites each file with the new build. `archive` writes\neach build to a dated folder.\n"
+      },
+      "DeliveryFileChoice": {
+        "type": "object",
+        "description": "A database in one format.\n",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "description": "The database ID the download API uses, for example `ip_company_v1`.\n"
+          },
+          "format": {
+            "type": "string",
+            "description": "One of the database's formats, for example `csvgz` or `mmdb`. A webhook\ncovers all of them whichever is given.\n"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "format"
+        ]
+      },
+      "DeliveryDestinationResult": {
+        "type": "object",
+        "description": "A destination and its setup.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason.\n"
+          },
+          "destination": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryDestination"
+              }
+            ],
+            "description": "The destination after the call.\n"
+          },
+          "setup": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "What to configure outside InternetData. It depends on the kind, and a value\nthat needs your bucket's name is null until you send one.\n\n- `s3`: `trust_policy`, `permissions_policy` and `external_id`\n- `s3_compatible`: `permissions_policy`, if the storage is AWS\n- `gcs`: `service_account`, the `role` to grant it, and `verification_file` (`path`, `contents`)\n- `azure_blob`: `sas_permissions`\n- `sftp`: `public_key`\n"
+          },
+          "signing_secret": {
+            "type": "string",
+            "description": "The webhook's signing secret, returned when it is created with a `url`.\n"
+          }
+        },
+        "required": [
+          "rc",
+          "destination",
+          "setup"
+        ]
+      },
+      "DeliveryDestinationList": {
+        "type": "object",
+        "description": "All of an organization's destinations.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason.\n"
+          },
+          "destinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryDestination"
+            },
+            "description": "The destinations, in the order they were created.\n"
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DeliveryLimit"
+            },
+            "description": "The limit for each kind of destination. Contact us to raise one.\n"
+          }
+        },
+        "required": [
+          "rc",
+          "destinations",
+          "limits"
+        ]
+      },
+      "DeliveryLimit": {
+        "type": "object",
+        "description": "The limit for a kind of destination.\n",
+        "properties": {
+          "max": {
+            "type": "integer",
+            "description": "The most the organization may have.\n"
+          },
+          "used": {
+            "type": "integer",
+            "description": "The number it has.\n"
+          }
+        },
+        "required": [
+          "max",
+          "used"
+        ]
+      },
+      "DeliveryDestination": {
+        "type": "object",
+        "description": "A webhook or storage that new builds are delivered to.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The destination's ID.\n"
+          },
+          "kind": {
+            "type": "string",
+            "description": "One of `webhook`, `s3`, `s3_compatible`, `gcs`, `azure_blob`, `sftp`,\n`ftps`.\n"
+          },
+          "name": {
+            "type": "string",
+            "description": "Your label for it.\n"
+          },
+          "state": {
+            "type": "string",
+            "description": "`draft`, `active` or `paused`.\n"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "The next step for a draft: `configure`, `choose_files`, `test` or\n`activate`. Null for any other state.\n"
+          },
+          "target": {
+            "type": "string",
+            "description": "The location as a single string, empty until it is configured.\n"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The location's fields. Credentials are never included.\n"
+          },
+          "mode": {
+            "type": "string",
+            "nullable": true,
+            "description": "`mirror` or `archive`, or null for a webhook.\n"
+          },
+          "retention_days": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The days `archive` keeps a build, or null to keep every build.\n"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryFile"
+            },
+            "description": "The selected databases, with the build of each that was last delivered.\n"
+          },
+          "host_key_fingerprints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The pinned host key fingerprints of an `sftp` server.\n"
+          },
+          "paused_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who or what paused it: `user`, `failing` after three days of failures, or\n`admin` for InternetData.\n"
+          },
+          "failing_since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The first failure since the last success, or null.\n"
+          },
+          "last_error": {
+            "type": "string",
+            "nullable": true,
+            "description": "The most recent failure, led by its code.\n"
+          },
+          "last_success": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last time a delivery completed.\n"
+          },
+          "verified": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last time Test passed on the present settings.\n"
+          },
+          "set_up_by": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeliverySetUpBy"
+              }
+            ],
+            "description": "The API key or connected app that set its present location, or null if a\nmember did so in the console.\n"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was created.\n"
+          },
+          "updated": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was last changed.\n"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "state",
+          "next",
+          "target",
+          "config",
+          "mode",
+          "retention_days",
+          "files",
+          "host_key_fingerprints",
+          "paused_reason",
+          "failing_since",
+          "last_error",
+          "last_success",
+          "verified",
+          "set_up_by",
+          "created",
+          "updated"
+        ]
+      },
+      "DeliveryFile": {
+        "type": "object",
+        "description": "A selected database and its last delivery.\n",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "description": "The database ID.\n"
+          },
+          "format": {
+            "type": "string",
+            "description": "The format, or `*` for a webhook.\n"
+          },
+          "build": {
+            "type": "string",
+            "nullable": true,
+            "description": "The build last delivered, or null if none has been.\n"
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true,
+            "description": "The SHA-256 of the delivered file.\n"
+          },
+          "path": {
+            "type": "string",
+            "nullable": true,
+            "description": "The file's path within the destination.\n"
+          },
+          "delivered": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When it was delivered.\n"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "format",
+          "build",
+          "sha256",
+          "path",
+          "delivered"
+        ]
+      },
+      "DeliverySetUpBy": {
+        "type": "object",
+        "description": "The API key or app behind a destination.\n",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "`apikey` or `oauth`.\n"
+          },
+          "id": {
+            "type": "string",
+            "description": "The ID of the key or app.\n"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of the key or app, or null once it has been removed.\n"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name"
+        ]
+      },
+      "DeliveryTestResult": {
+        "type": "object",
+        "description": "The outcome of a test.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "`SUCCESS` if the test ran, including when it failed.\n"
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "True if every required step passed.\n"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryTestStep"
+            },
+            "description": "Each step, in the order it ran.\n"
+          },
+          "fingerprints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The host key fingerprints an `sftp` server presented.\n"
+          }
+        },
+        "required": [
+          "rc",
+          "ok",
+          "steps"
+        ]
+      },
+      "DeliveryTestStep": {
+        "type": "object",
+        "description": "A single check.\n",
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "The name of the check.\n"
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "True if it passed.\n"
+          },
+          "warning": {
+            "type": "boolean",
+            "description": "True if it failed without preventing delivery.\n"
+          },
+          "code": {
+            "type": "string",
+            "description": "The failure's code, for example `ACCESS_DENIED`.\n"
+          },
+          "detail": {
+            "type": "string",
+            "description": "The message from the server or provider.\n"
+          }
+        },
+        "required": [
+          "step",
+          "ok"
+        ]
+      },
+      "DeliveryNowRequest": {
+        "type": "object",
+        "description": "Options for the delivery.\n",
+        "properties": {
+          "full": {
+            "type": "boolean",
+            "default": false,
+            "description": "Deliver every file, including those that have not changed.\n"
+          }
+        }
+      },
+      "DeliveryNowResult": {
+        "type": "object",
+        "description": "The delivery that was requested.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason.\n"
+          },
+          "due": {
+            "type": "integer",
+            "description": "The number of files to be delivered; 0 means the destination is up to date.\nAbsent if it could not be determined.\n"
+          }
+        },
+        "required": [
+          "rc"
+        ]
+      },
+      "DeliveryHistory": {
+        "type": "object",
+        "description": "Delivery attempts, one page at a time.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason.\n"
+          },
+          "total": {
+            "type": "integer",
+            "description": "The number of attempts across all pages.\n"
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryAttempt"
+            },
+            "description": "The attempts on this page.\n"
+          }
+        },
+        "required": [
+          "rc",
+          "total",
+          "attempts"
+        ]
+      },
+      "DeliveryAttempt": {
+        "type": "object",
+        "description": "An attempt to deliver a file, or a test.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The attempt's ID.\n"
+          },
+          "destination_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The destination's ID.\n"
+          },
+          "destination_name": {
+            "type": "string",
+            "description": "The destination's label.\n"
+          },
+          "kind": {
+            "type": "string",
+            "description": "The kind of destination.\n"
+          },
+          "dataset_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The database ID, or null for a test.\n"
+          },
+          "format": {
+            "type": "string",
+            "nullable": true,
+            "description": "The file format.\n"
+          },
+          "build": {
+            "type": "string",
+            "nullable": true,
+            "description": "The build the file belongs to.\n"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "`ok`, `failed`, `denied` (not licensed) or `expired` (the license ended).\n"
+          },
+          "trigger": {
+            "type": "string",
+            "description": "`release` for a new build, `retry` after a failure, `manual` for Deliver\nnow, `test`, or `cleanup` when `archive` removes old builds.\n"
+          },
+          "error_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "The failure's code.\n"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "The failure's message.\n"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "The size of the file in bytes.\n"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "The duration in milliseconds.\n"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the attempt was made.\n"
+          }
+        },
+        "required": [
+          "id",
+          "destination_id",
+          "destination_name",
+          "kind",
+          "dataset_id",
+          "format",
+          "build",
+          "outcome",
+          "trigger",
+          "error_code",
+          "error",
+          "bytes",
+          "duration_ms",
+          "created"
+        ]
+      },
+      "DeliveryWebhookAttempts": {
+        "type": "object",
+        "description": "Webhook events with their responses.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason.\n"
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryWebhookAttempt"
+            },
+            "description": "The events, most recent first.\n"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass this as `iterator` to get older events. Null when there are none.\n"
+          }
+        },
+        "required": [
+          "rc",
+          "attempts",
+          "next"
+        ]
+      },
+      "DeliveryWebhookAttempt": {
+        "type": "object",
+        "description": "A webhook event as it was sent.\n",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The attempt's ID.\n"
+          },
+          "msg_id": {
+            "type": "string",
+            "description": "The event's ID, which stays the same when it is sent again.\n"
+          },
+          "event_type": {
+            "type": "string",
+            "nullable": true,
+            "description": "The event's type, for example `database.updated`.\n"
+          },
+          "dataset": {
+            "type": "string",
+            "nullable": true,
+            "description": "The database ID the event concerns.\n"
+          },
+          "status_code": {
+            "type": "integer",
+            "description": "The HTTP status your endpoint returned, or 0 if it returned none.\n"
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 succeeded, 1 pending, 2 failed, 3 sending.\n"
+          },
+          "response": {
+            "type": "string",
+            "description": "The start of the response body.\n"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the event was sent.\n"
+          }
+        },
+        "required": [
+          "id",
+          "msg_id",
+          "event_type",
+          "dataset",
+          "status_code",
+          "status",
+          "response",
+          "created"
+        ]
+      },
+      "DeliverySecret": {
+        "type": "object",
+        "description": "The signing secret of a webhook.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason.\n"
+          },
+          "secret": {
+            "type": "string",
+            "description": "The secret, beginning `whsec_`.\n"
+          }
+        },
+        "required": [
+          "rc",
+          "secret"
+        ]
+      },
+      "DeliveryRotatedSecret": {
+        "type": "object",
+        "description": "The replaced signing secret of a webhook.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason.\n"
+          },
+          "signing_secret": {
+            "type": "string",
+            "description": "The new secret. The rotation succeeded even if this is absent; call Signing\nsecret to read it.\n"
+          }
+        },
+        "required": [
+          "rc"
+        ]
+      },
+      "DeliveryRefusal": {
+        "type": "object",
+        "description": "A refused request.\n",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The reason the request was refused.\n"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The invalid fields, each with a code. Present for `INVALID`.\n"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "The organization's limit. Present for `LIMIT_REACHED`.\n"
+          },
+          "retry_after": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the request will be accepted. Present for `TOO_SOON`.\n"
+          }
+        },
+        "required": [
+          "rc"
         ]
       },
       "OauthMetadata": {
@@ -6724,6 +8278,46 @@
             }
           }
         }
+      },
+      "DeliveryInvalid": {
+        "description": "A field is not valid, and nothing was saved. `errors` lists each one with a code,\nfor example `region:BAD_REGION`. `rc`: `INVALID`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DeliveryRefusal"
+            }
+          }
+        }
+      },
+      "DeliveryNotFound": {
+        "description": "No such destination in this organization. `rc`: `NOT_FOUND`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
+      "DeliveryConflict": {
+        "description": "The destination's present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DeliveryRefusal"
+            }
+          }
+        }
+      },
+      "DeliveryTooSoon": {
+        "description": "The hourly number of tests is used up, or a full delivery was requested within the\nlast hour. `retry_after` is when the next one is accepted. `rc`: `TOO_SOON`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DeliveryRefusal"
+            }
+          }
+        }
       }
     }
   },
@@ -6739,7 +8333,8 @@
       "tags": [
         "Account",
         "Organization",
-        "API keys"
+        "API keys",
+        "Database delivery"
       ]
     },
     {
