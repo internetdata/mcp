@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.4.11 - 2026-12-29
+
+### Fixes
+
+- Write a lookup's coverage note first, where a cut answer keeps it ([`a25221b`](https://github.com/internetdata/mcp/commit/a25221b880a17289c234bfb26e0fe12b999d9849))
+
 ## 4.4.10 - 2026-12-29
 
 ### Fixes
