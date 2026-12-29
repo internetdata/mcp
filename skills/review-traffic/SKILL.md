@@ -12,7 +12,7 @@ description: Screen a batch of signups, logins, orders, reviews or log lines for
    - `resproxy`, `mobproxy`: residential or mobile proxy. The address looks like a home or phone connection but is resold, which is the strongest signal of the set.
    - `vpn`, `tor`: a VPN or a Tor node. Deliberate anonymization, common among ordinary privacy-minded users too.
    - `dcproxy`, `hosting`: a datacenter proxy or a hosting range. Usually automation, scripts or servers rather than a person at a device.
-   - `ispproxy`: an ISP proxy, a proxy server in a datacenter, on address space an internet service provider registers or announces. Count it as a category of its own, and weigh it more softly than a datacenter proxy. Where the result carries the `ispproxy` detail, `confidence` says how far to trust the match: `high` when the address is surely an ISP proxy, `medium` when it likely is, and `low` when it may be, on evidence too weak to block it on alone.
+   - `ispproxy`: an ISP proxy, a proxy server in a datacenter, on address space an internet service provider registers or announces. Count it as a category of its own, and weigh it more softly than a datacenter proxy. Where the result carries the `ispproxy` detail, `confidence` says how far to trust the match: `high` when the address is surely an ISP proxy, `medium` when it likely is, and `low` where we're less sure than that.
    - `pubproxy`: a public proxy, one anyone can use for free, so read it like a datacenter proxy.
    - `relay`: a privacy relay such as iCloud Private Relay: ordinary people with a privacy setting on. Weigh it lightly.
    - `cdn`: a CDN range. Usually a service fetching on someone's behalf.
