@@ -1,0 +1,18 @@
+---
+name: investigate-domain-or-as
+description: "Look into a domain or an autonomous system with InternetData: whether a domain is registered, which DNS records it has and what they point to, the company behind it, the IP ranges its organization holds and whether it's a disposable email domain; an AS's operator, country, registry, size, Whois record and the prefixes it announces with their RPKI status. Use when someone asks about a domain, the domain of an email address, an AS number such as AS15169, or the network operator behind one."
+---
+
+# Look into a domain or an AS with InternetData
+
+1. Work out what you were given. An AS is a number, with or without `AS` in front: call `lookup_asn` with the number. A domain, or an email address whose domain is what matters: call `lookup_domain` with the domain alone, lower-case, without a scheme or a path. For several at once, call `lookup_asns` or `lookup_domains` with the whole list, which answers a row each, then look up on its own any that needs more. An IP address belongs to the `check-ips` skill.
+2. Read `coverage` before you conclude anything. A field listed in `coverage.not_included` was not returned because of the plan behind the API key, which is not the same as "no". Without a paid plan, a domain answers only whether it is registered and which record types it has, and an AS its operator, country, registry, allocation date and domain. `my_entitlement` shows the plan.
+3. For a domain, report:
+   - Whether it is registered, and which of A, AAAA, MX, NS and CNAME it has. No MX means it receives no mail.
+   - Where the plan covers them, the records themselves with when each was last seen, the IP ranges its organization holds, and `is_disposable` with the services behind it. A disposable domain is the strongest sign an email address was made to be thrown away.
+   - Where the plan covers them, the company behind it (`company`), and how many registered domains share its first IPv4 address (`reverse_ip`) or use it as their nameserver (`reverse_ns`) or mail server (`reverse_mx`), with the most popular few. Take each count from `total`, never by counting the list, which is cut.
+   - The answer comes from InternetData's latest snapshots, not a live DNS query, so say so if the person needs the state this minute.
+4. For an AS, report its operator, country, registry and allocation date, and where the plan covers them, its size (IPv4 addresses and prefixes announced), its rank and whether it is Tier 1, how many networks it gets transit from, peers with and provides transit to, how many domains it hosts with the most popular, its Whois record and its RPKI counts. Take every count from those fields, never by counting a list: a big AS's answer carries only the first 100 of its prefixes and of each list of AS numbers, with `truncated` giving how many each has. The AS numbers ascend, so the first 100 are the lowest-numbered, not the most important. Summarize the prefixes (the largest few) and the neighbors (how many of each, with a few AS numbers if asked) rather than listing them, and if the person asks for every prefix or neighbor of a truncated list, give the 100 it has and say that the API's `GET /asn/<number>` returns them all.
+5. An AS no database knows comes back as its number with empty values: say it is unknown, not that it is clean. If a call is refused with `unauthorized`, the connection needs signing in again; if it is refused with `quota_exceeded`, the organization's quota is spent until it resets: check `my_entitlement` and say when it resets.
+
+Keep to what the data shows: a domain's records and an AS's prefixes describe infrastructure, not who is behind a message or what they intend.

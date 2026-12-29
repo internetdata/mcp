@@ -5,7 +5,7 @@
 
 The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [InternetData](https://internetdata.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) API.
 
-It gives an AI agent nine read-only tools. Four look up an IP address, an AS or a domain in every database we publish: where an address is and who uses it, whether it is a VPN, a residential, datacenter, ISP, mobile or public proxy, a Tor node, a privacy relay, a hosting provider or a CDN, anycast, carrier, satellite or reserved space; whether its network serves a place, such as an airport, a hotel or a campus, and which; whether a crawler or other bot uses it, and whose; and whether an SSH, mail, web, open DNS resolver or BitTorrent service answered on it. The rest cover your key's plan, the database catalog and your organization's license for each, what a database holds, its digests and your download history.
+It gives an AI agent eleven read-only tools. Six look up an IP address, an AS or a domain, one at a time or a whole list, in every database we publish: where an address is and who uses it, whether it is a VPN, a residential, datacenter, ISP, mobile or public proxy, a Tor node, a privacy relay, a hosting provider or a CDN, anycast, carrier, satellite or reserved space; whether its network serves a place, such as an airport, a hotel or a campus, and which; whether a crawler or other bot uses it, and whose; and whether an SSH, mail, web, open DNS resolver or BitTorrent service answered on it. The rest cover your key's plan, the database catalog and your organization's license for each, what a database holds, its digests and your download history. The server we host [checks a whole file too](#on-the-server-we-host).
 
 ## Getting Started
 
@@ -75,20 +75,37 @@ A free key answers the basics on its organization's quota: an address's country-
 | Tool | What it answers |
 |---|---|
 | `lookup_ip` | What every database says about one address. Pass the `User-Agent` a client at that address sent as `user_agent`, and the answer's `user_agent` says whether the address bears it out, which tells a real crawler from one forging its agent. An answer without it did not check the agent. |
-| `lookup_ips` | The same for a whole list of addresses in one call, keyed by address. A long list is batched for you. `user_agents` takes one `User-Agent` per address, keyed as in `ips`, and checks each as `lookup_ip` does. Needs a key on a paid plan; with a key on the free plan, a list of up to 10 addresses is looked up one address at a time instead. |
+| `lookup_ips` | A whole list of addresses in one call, [answered short](#reading-a-list): how many are flagged, a count for each kind, what the flagged ones share and a row for each address. `detail: "full"` gives each address's whole result instead. A long list is batched for you. `user_agents` takes one `User-Agent` per address, keyed as in `ips`, and checks each as `lookup_ip` does. Needs a key on a paid plan; with a key on the free plan, a list of up to 10 addresses is looked up one address at a time instead. |
 | `lookup_asn` | What we know about one AS, by its number: its registration, its prefixes, RPKI status and Whois record, its rank and Tier 1 flag, its upstreams, peers and downstreams, and the domains it hosts. |
-| `lookup_domain` | What we know about one domain: whether it is registered, which DNS record types it has, the records themselves, the network announcing each address, the other domains on its first IPv4 address, the domains naming it as their nameserver or mail server, the company behind it, its organization's IP ranges, whether it is disposable, what its home page says and links to, and the domains redirecting or linking to it. |
+| `lookup_asns` | Up to 100 ASNs in one call, a row each: who runs it, its country, the kind of network, how many addresses and prefixes it announces, and its rank. |
+| `lookup_domain` | What we know about one domain: whether it is registered, which DNS record types it has, the records themselves, the network announcing each address, the other domains on its first IPv4 address, the domains naming it as their nameserver or mail server, the company behind it, its organization's IP ranges, whether it is disposable, what its home page says and links to, and the domains redirecting or linking to it. A list stops at 25 entries, and `truncated` gives its whole length. |
+| `lookup_domains` | Up to 100 domains in one call, a row each: whether it is registered, takes mail or is disposable, the company behind it, the network it is on and how many domains share its address. |
 | `my_entitlement` | What this key is entitled to and what it has spent: plan, field tier, requests so far, quota, and when it resets. |
-| `list_databases` | Every database we publish, with its `standing` for your organization (`licensed`, `expired` or `unlicensed`) and the type and term of any license. |
+| `list_databases` | Every database we publish, with its `standing` for your organization (`licensed`, `expired` or `unlicensed`) and the type and term of any license. `detail: "full"` adds each one's summary, formats and samples. |
 | `database_metadata` | A database's columns, sample rows, row count, build date and file sizes. |
 | `database_checksum` | The published digests for one database file. |
 | `list_downloads` | Your organization's recent download attempts, refusals included. |
 
-Every tool is read-only. Answers come from our databases' latest builds: no lookup sends a DNS query, or opens a connection to the address or the domain.
+Every tool is read-only. Answers come from our databases' latest builds: no lookup sends a DNS query, or opens a connection to the address or the domain. Each address, AS or domain counts as one lookup, however it was asked for.
 
 **There is deliberately no `my_ip` tool, although every client library has one.** Over a hosted transport the address our edge observes belongs to whatever proxied the call - Claude's infrastructure, not the person asking - so the tool would answer confidently and wrongly for the only reading anyone would put on it. `my_entitlement` has no such problem and is the same answer from any transport, because it describes the credential rather than the connection.
 
 Usage counts against your organization's quota, from `window_start` to `window_end`: the same number a lookup is gated on. `hard_limit` is where answers stop (on the free plan, the quota), and a null one means they never do, the normal state of a paid plan with no overage cap; it is not a limit of zero.
+
+### On the server we host
+
+`https://mcp.internetdata.io/mcp` answers two more:
+
+| Tool | What it answers |
+|---|---|
+| `check_file` | A sign-up export, an access log or a plain list, handed over as a file: the same file comes back as a CSV with our columns after your own, beside the short answer a list gets. Takes up to 10 MB, 100,000 rows and 10,000 different addresses. We delete the file once it is read, and the result within two days. |
+| `lookup_provider` | How big a VPN or relay service is and where: its addresses, countries, cities and networks, and how the count moved in four weeks. |
+
+Claude and ChatGPT also draw a checked list in the chat, which you can open, filter by kind and save.
+
+## Skills
+
+Seven come with the server, for an assistant that takes skills over MCP: checking addresses, reviewing an export or a log, looking into a domain or an AS, the database files, analyzing a database, and two that work on your code, adding InternetData to an app and screening its sign-ups. They are the ones in [`skills/`](skills).
 
 ## Reading a result
 
@@ -107,7 +124,26 @@ Each lookup comes back with a `coverage` block, ahead of the answer so that an a
 
 This matters more here than in a normal client library. A field missing from a result means your plan doesn't include it, never "we checked and found nothing" - and a model reading the result on its own will otherwise treat the absence as a negative answer. `coverage` states the difference explicitly so it can't. A paid field inside an object every plan gets, such as `location.city`, is named by its path.
 
-Once your organization has used its quota, or a paid plan its overage cap, the API refuses a lookup, and the tool returns that as an error, `quota_exceeded`, with no answer in it and `retryable` false, so your assistant tells you rather than trying again. In `lookup_ips`, each refused address's entry is that error, and the rest of the list is answered as usual. An answer whose `cap_reached` read true would be returned as the same error, carrying its basics as `result`; the API sends none today.
+Once your organization has used its quota, or a paid plan its overage cap, the API refuses a lookup, and the tool returns that as an error, `quota_exceeded`, with no answer in it and `retryable` false, so your assistant tells you rather than trying again. In `lookup_ips`, a refused address counts as `unanswered` and `errors` says why, and the rest of the list is answered as usual. An answer whose `cap_reached` read true would be returned as the same error, carrying its basics as `result`; the API sends none today.
+
+## Reading a list
+
+An assistant stops reading a long answer, and a hundred whole results are past that point, so a list comes back as its totals and a row for each address:
+
+```json
+{
+  "coverage": { "...": "..." },
+  "checked": 60,
+  "flagged": 9,
+  "unanswered": 0,
+  "counts": { "hosting": 5, "vpn": 3, "tor": 1 },
+  "shared": { "ranges": [["146.70.116.0/24", 3]], "networks": [["AS9009 M247 Europe SRL", 3]], "...": "..." },
+  "columns": ["ip", "country", "asn", "network", "kinds", "provider", "also"],
+  "rows": [["146.70.116.130", "AT", 9009, "M247 Europe SRL", "vpn+hosting", "Mullvad", ""], "..."]
+}
+```
+
+Flagged addresses come first, those of one range together. The rows stop at 250 and the counts never do, and `left_out` says how many rows were cut.
 
 ## Two spellings of a database ID
 
@@ -116,9 +152,9 @@ Once your organization has used its quota, or a paid plan its overage cap, the A
 ```json
 {
   "base": "vpn_ip",
+  "name": "VPN IP",
   "standing": "licensed",
-  "open": false,
-  "versions": [{ "id": "vpn_ip_v1", "version": 1, "formats": ["csvgz", "mmdb"] }]
+  "versions": [{ "id": "vpn_ip_v1" }]
 }
 ```
 

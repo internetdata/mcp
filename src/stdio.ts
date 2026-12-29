@@ -8,29 +8,24 @@
 
 import { createRequire } from 'node:module';
 
-import { Server } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { InternetData } from '@internetdata/internetdata';
 
 import { clientOptions } from './env.js';
-import { createTools, registerTools } from './tools.js';
+import { createServer } from './server.js';
+import { packagedSkills } from './skills.js';
+import { createTools } from './tools.js';
 
 const version = createRequire(import.meta.url)('../package.json').version as string;
 
-function main(): void {
+async function main(): Promise<void> {
     const client = new InternetData({ ...clientOptions(process.env), fetch: namedFetch() });
     const tools = createTools({ client: client });
+    const skills = await packagedSkills();
 
     // The opening exchange picks the protocol era, 2025-11-25's `initialize` or
     // 2026-07-28's `server/discover`, and the server this builds is pinned to it.
-    serveStdio(() => {
-        const server = new Server(
-            { name: 'internetdata', version: version },
-            { capabilities: { tools: {} } },
-        );
-        registerTools(server, tools);
-        return server;
-    }, {
+    serveStdio(() => createServer({ tools: tools, skills: skills }), {
         // stdout carries the protocol, so a diagnostic can only go to stderr.
         onerror: (err) => {
             console.error(err);
@@ -59,4 +54,4 @@ function namedFetch(): typeof globalThis.fetch {
     };
 }
 
-main();
+await main();

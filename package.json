@@ -47,7 +47,9 @@
         "./package.json": "./package.json"
     },
     "files": [
+        "assets",
         "dist",
+        "skills",
         "README.md",
         "LICENSE"
     ],
@@ -56,7 +58,7 @@
     },
     "dependencies": {
         "@internetdata/internetdata": "^3.10.1",
-        "@modelcontextprotocol/server": "^2.2.0",
+        "@modelcontextprotocol/server": "^2.5.0",
         "p-limit": "^6.2.0",
         "zod": "^4.1.12"
     },
