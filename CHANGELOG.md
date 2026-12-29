@@ -2,6 +2,14 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.0.4 - 2026-12-29
+
+### Fixes
+
+- A list's row says when a bot only claimed its operator, and shorter lists mind the quota too ([`d70be1c`](https://github.com/internetdata/mcp/commit/d70be1c52a2590abf5be42a94b376c5738a63a32))
+- lookup_asns, lookup_domains: name each one that went unanswered ([`4d28c42`](https://github.com/internetdata/mcp/commit/4d28c42ed23a5c294e54d60e2bbea41eddc46bb4))
+- Skills: flag a bot that hides as a browser too, and say what Better Auth's check leaves out ([`2afbcff`](https://github.com/internetdata/mcp/commit/2afbcff7353122f3629a8e116af2b6ed875770f0))
+
 ## 5.0.3 - 2026-12-29
 
 ### Fixes
