@@ -8,7 +8,7 @@ import type { DatabaseFormat, InternetData, Result } from '@internetdata/interne
 
 import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
 
-import type { Coverage } from './coverage.js';
+import type { Coverage, LookupKind } from './coverage.js';
 import type { Cell, FailedAddress } from './list.js';
 import type { ObjectSchema } from './schema.gen.js';
 
@@ -99,8 +99,10 @@ const LOOKUP_BATCH_INPUT = z.strictObject({
     user_agents: z.record(z.string(), WELL_FORMED).optional().describe(
         'Each address\'s `User-Agent`, keyed by the address as `ips` spells it. An address left '
         + `out sends none. ${AGENT_VERDICT}`),
-    detail: DETAIL.describe('`short` answers a row an address, beside the totals. `full` answers each address\'s '
-        + 'whole result instead, about 3,000 characters apiece, so ask it for the few you need more of.'),
+    detail: z.enum(['short', 'rows', 'full']).default('short').describe(
+        `\`short\` answers the totals and up to ${LIST_ROWS_SHOWN} rows. \`rows\` lists every address, for a longer `
+        + 'list you will join back onto its records. `full` answers each address\'s whole result instead, about '
+        + '3,000 characters apiece, so ask it for the few you need more of.'),
 }).superRefine(({ ips, user_agents }, ctx) => {
     const listed = new Set(ips);
     for (const addr of Object.keys(user_agents ?? {})) {
@@ -126,9 +128,10 @@ const DOMAIN_INPUT = z.strictObject({
     domain: z.string().describe('The domain to look up, such as `example.com`.'),
 });
 
-// Each AS or domain is a request of its own, unlike an address, so a list of them is bounded.
+// Each AS or domain is a request of its own, unlike an address, so a list of them is bounded. Few at once: the
+// biggest network's answer is 9 MB, held whole until its row is read off it.
 const MANY = 100;
-const MANY_AT_ONCE = 10;
+const MANY_AT_ONCE = 5;
 
 const ASN_LIST_INPUT = z.strictObject({
     asns: z.array(ASN).min(1).max(MANY).describe('The AS numbers to look up: 15169 for AS15169.'),
@@ -307,9 +310,10 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
                     + 'checked and flagged, a count for each kind found (a VPN, a residential proxy, Tor, '
                     + 'hosting and the rest), what the flagged ones share, such as a range or a network, and a '
                     + 'row for each address, flagged ones first. Pass the whole list rather than splitting it '
-                    + `yourself: a long one is batched for you. Past ${LIST_ROWS_SHOWN} addresses the rows are cut, never the `
-                    + 'counts, and `left_out` says how many. For the whole result of a few of them, call again '
-                    + 'with those and `detail: "full"`. Prefer this over repeated `lookup_ip` calls when you '
+                    + `yourself: a long one is batched for you. Past ${LIST_ROWS_SHOWN} addresses the rows `
+                    + 'are cut, never the counts: `left_out` says how many, and `detail: "rows"` lists every '
+                    + 'one. For the whole result of a few of them, call again with those and '
+                    + '`detail: "full"`. Prefer this over repeated `lookup_ip` calls when you '
                     + 'already have the list, for example when triaging a log file. To check the '
                     + 'agents such a log claims, pass `user_agents`, one `User-Agent` per address, and each '
                     + 'answer says whether its address bears its agent out. A batch needs '
@@ -398,8 +402,7 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
             },
             handler: async (args) => {
                 const { asns } = ASN_LIST_INPUT.parse(args);
-                const { bodies, failed } = await lookUpMany(asns, (asn) => ctx.client.lookupAsn(asn));
-                return ok(manyRows(ASN_COLUMNS, bodies, failed, batchCoverage(bodies, 'asn', failed.length)));
+                return ok(await manyRows('asn', ASN_COLUMNS, [...new Set(asns)], (a) => ctx.client.lookupAsn(a)));
             },
         },
         {
@@ -460,8 +463,9 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
             },
             handler: async (args) => {
                 const { domains } = DOMAIN_LIST_INPUT.parse(args);
-                const { bodies, failed } = await lookUpMany(domains, (d) => ctx.client.lookupDomain(d));
-                return ok(manyRows(DOMAIN_COLUMNS, bodies, failed, batchCoverage(bodies, 'domain', failed.length)));
+                // The API reads each of these spellings as one name, and would count each as a lookup.
+                const names = new Set(domains.map((d) => d.trim().toLowerCase().replace(/\.$/, '')));
+                return ok(await manyRows('domain', DOMAIN_COLUMNS, [...names], (d) => ctx.client.lookupDomain(d)));
             },
         },
     ];
@@ -480,7 +484,8 @@ async function lookupIps(
     const list = await checkList(ctx.client, ips, new Map(Object.entries(user_agents ?? {})));
     const answer = detail === 'full' ? fullList(list) : {
         coverage: list.coverage,
-        ...shortList(list.answered.map((a) => ({ row: rowOf(a.address, a.body) })), list.failed),
+        ...shortList(list.answered.map((a) => ({ row: rowOf(a.address, a.body) })), list.failed,
+            detail === 'rows' ? { most: Infinity } : {}),
     };
     return ok({ ...answer, ...await ctx.keepList?.(list, call) });
 }
@@ -597,8 +602,13 @@ const DOMAIN_COLUMNS: Columns = {
     disposable: (body) => cellAt(body, 'is_disposable'),
     company: (body) => cellAt(body, 'company.name'),
     network: (body) => {
-        const asn = (body['hosting'] as { asn?: { asn?: number; name?: string } }[] | undefined)?.[0]?.asn;
-        return asn?.asn === undefined ? null : `AS${asn.asn} ${asn.name ?? ''}`.trim();
+        const hosting = body['hosting'] as { asn?: { asn?: number; name?: string } }[] | undefined;
+        if (hosting === undefined) {
+            return null;
+        }
+        // No address, or one no AS announces, is a domain on no network, which is not a network left out of the plan.
+        const { asn = 0, name = '' } = hosting[0]?.asn ?? {};
+        return asn > 0 ? `AS${asn} ${name}`.trim() : '';
     },
     shares_address_with: (body) => cellAt(body, 'reverse_ip.total'),
 };
@@ -617,26 +627,15 @@ const MANY_SCHEMA = objectSchema({
     errors: ERRORS_SCHEMA,
 }, ['coverage', 'columns', 'rows']);
 
-function manyRows(
-    columns: Columns, bodies: Record<string, unknown>[], failed: FailedAddress[], coverage: Coverage,
-): Record<string, unknown> {
-    const { errors } = shortList([], failed);
-    return {
-        coverage: coverage,
-        columns: Object.keys(columns),
-        rows: bodies.map((body) => Object.values(columns).map((cell) => cell(body))),
-        ...(errors !== undefined && { errors: errors }),
-    };
-}
-
-/** Looks each up on its own, a few at a time, keeping one's failure from the rest. */
-async function lookUpMany<T extends string | number>(
-    items: T[], lookUp: (item: T) => Promise<{ raw: object }>,
-): Promise<{ bodies: Record<string, unknown>[]; failed: FailedAddress[] }> {
+/** Each entry looked up on its own, a few at a time, and answered as a row, one's failure kept from the rest. */
+async function manyRows<T extends string | number>(
+    kind: LookupKind, columns: Columns, items: T[], lookUp: (item: T) => Promise<{ raw: object }>,
+): Promise<Record<string, unknown>> {
     const limit = pLimit(MANY_AT_ONCE);
-    const answers = await Promise.all([...new Set(items)].map((item) => limit(async () => {
+    const answers = await Promise.all(items.map((item) => limit(async () => {
         try {
-            return { body: wireBody(await lookUp(item)) };
+            const body = wireBody(await lookUp(item));
+            return { row: Object.values(columns).map((cell) => cell(body)), shape: shapeOf(body) };
         } catch (err) {
             const known = asClientError(err);
             if (known === undefined) {
@@ -646,10 +645,25 @@ async function lookUpMany<T extends string | number>(
             return { failed: { address: String(item), kind: known.kind, message: message } };
         }
     })));
+    const answered = answers.flatMap((a) => (a.row === undefined ? [] : [a]));
+    const failed = answers.flatMap((a) => (a.failed === undefined ? [] : [a.failed]));
+    const { errors } = shortList([], failed);
     return {
-        bodies: answers.flatMap((a) => (a.body === undefined ? [] : [a.body])),
-        failed: answers.flatMap((a) => (a.failed === undefined ? [] : [a.failed])),
+        coverage: batchCoverage(answered.map((a) => a.shape), kind, failed.length),
+        columns: Object.keys(columns),
+        rows: answered.map((a) => a.row),
+        ...(errors !== undefined && { errors: errors }),
     };
+}
+
+/** What coverage reads off an answer, its members and theirs, without the megabytes under them. */
+function shapeOf(body: Record<string, unknown>): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(body).map(([name, value]) => {
+        if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+            return [name, null];
+        }
+        return [name, Object.fromEntries(Object.keys(value).map((inner) => [inner, null]))];
+    }));
 }
 
 // A domain's answer with every list cut to its first DOMAIN_LIST_SHOWN, and, where one was, `truncated` saying
@@ -664,7 +678,9 @@ function cutDomainLists(domain: string, body: Record<string, unknown>): {
             if (value.length <= DOMAIN_LIST_SHOWN) {
                 return value;
             }
-            lengths.push([path, { shown: DOMAIN_LIST_SHOWN, total: value.length }]);
+            // The API itself serves an organization's first 1,000 ranges, and says how many there are.
+            const total = path === 'ip_ranges.ranges' ? cellAt(body, 'ip_ranges.total') : null;
+            lengths.push([path, { shown: DOMAIN_LIST_SHOWN, total: Number(total ?? value.length) }]);
             return value.slice(0, DOMAIN_LIST_SHOWN);
         }
         if (value === null || typeof value !== 'object') {
@@ -682,7 +698,7 @@ function cutDomainLists(domain: string, body: Record<string, unknown>): {
         truncated: {
             ...Object.fromEntries(lengths),
             note: `Each list named here holds its first ${DOMAIN_LIST_SHOWN}. The API's GET /domain/${domain} returns `
-                + 'every one.',
+                + 'more of each, up to a limit of its own.',
         },
     };
 }
@@ -763,9 +779,10 @@ function accountTool(ctx: ToolContext): ToolDef {
 // A family as the short catalog lists it: what tells one from another, and what its license says. The whole
 // catalog of 84 ran to 43,000 characters, most of them empty license dates.
 function shortDatabase(family: Database): Record<string, unknown> {
-    const { base, name, standing, open, license_type, expires, renews_at, notice_due_at, versions } = family;
+    const { base, name, standing, open, license_type, starts, expires, renews_at, notice_due_at, versions } = family;
     const said = Object.entries({
-        open: open, license_type: license_type, expires: expires, renews_at: renews_at, notice_due_at: notice_due_at,
+        open: open, license_type: license_type, starts: starts, expires: expires, renews_at: renews_at,
+        notice_due_at: notice_due_at,
     }).filter(([, v]) => v !== null && v !== false);
     return {
         base: base, name: name, standing: standing, ...Object.fromEntries(said),
@@ -799,7 +816,8 @@ function databaseTools(ctx: ToolContext): ToolDef[] {
                 description: 'The IP database catalog as this API key\'s organization may see it, '
                     + 'one entry per database FAMILY, with `standing` saying where their license '
                     + 'stands: `licensed` if the family is theirs today, `expired` if the term has '
-                    + 'ended, `unlicensed` if it is published but has never been bought. Each entry '
+                    + 'ended or starts on a day still to come, which `starts` says, `unlicensed` if it is '
+                    + 'published but has never been bought. Each entry '
                     + 'has a `base` ID, which is what a license names, and a `versions` array whose '
                     + '`id` is what the other database tools take - pass `versions[].id` '
                     + '(`bogon_ip_v1`), never the `base` (`bogon_ip`). A family\'s summary, formats and samples, '

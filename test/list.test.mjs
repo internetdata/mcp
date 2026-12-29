@@ -113,6 +113,13 @@ test('a range is a /24, or a /64 however the address is written', () => {
     assert.equal(rangeOf('2a01:4f8:10:20:1::9'), '2a01:4f8:10:20::/64');
     assert.equal(rangeOf('2a01:4f8:10:20::'), rangeOf('2a01:4f8:10:20:0:0:0:1'));
     assert.equal(rangeOf('2a01:4f8::1'), '2a01:4f8:0:0::/64');
+    assert.equal(rangeOf('2A01:04F8:0010:0020::9'), rangeOf('2a01:4f8:10:20::1'));
+});
+
+// A server that listens on `::` logs every IPv4 visitor this way, and read as IPv6 they all share one /64.
+test('an IPv4 visitor a dual-stack server logged is in its own /24', () => {
+    assert.equal(rangeOf('::ffff:203.0.113.77'), '203.0.113.0/24');
+    assert.equal(rangeOf('::FFFF:cb00:714d'), '203.0.113.0/24');
 });
 
 test('a long list is cut at its rows, never its counts, and stays short enough to be read', async () => {
@@ -126,6 +133,10 @@ test('a long list is cut at its rows, never its counts, and stays short enough t
     assert.deepEqual(left_out, { flagged: 50, other: 2700 });
     assert.ok(rows.every((r) => r[4] === 'vpn+hosting'), 'the rows left are the flagged ones');
     assert.ok(out.content[0].text.length < CLAUDE_CODE_LIMIT, `${out.content[0].text.length} characters`);
+
+    const { structuredContent: whole } = await shortOf(answers, { detail: 'rows' });
+    assert.equal(whole.rows.length, 3000, 'every address, for a caller that joins them back');
+    assert.equal('left_out' in whole, false);
 });
 
 test('what stopped an address is said once a reason, however many it stopped', async () => {
@@ -139,6 +150,21 @@ test('what stopped an address is said once a reason, however many it stopped', a
     assert.equal(errors[0].kind, 'bad_request');
     assert.deepEqual(errors[0].first, bad.slice(0, 10));
     assert.ok(out.content[0].text.length < 5000);
+
+    // Which ones were never checked is what a caller that marks its records has to know.
+    const all = await def.handler({ ips: ['9.9.9.1', ...bad], detail: 'rows' });
+    assert.deepEqual(all.structuredContent.errors[0].first, bad);
+});
+
+test('a reason that names its address is still one reason, and a hundred of them are not spelled out', () => {
+    const failed = Array.from({ length: 100 }, (_, i) => ({ address: `9.9.9.${i}`, kind: 'server_error',
+        message: `the batch answer did not include 9.9.9.${i}` }));
+    assert.deepEqual(shortList([], failed).errors, [{ kind: 'server_error', count: 100,
+        message: 'the batch answer did not include the address', first: failed.slice(0, 10).map((f) => f.address) }]);
+    const each = failed.map((f, i) => ({ ...f, message: `fault ${i}` }));
+    const { errors } = shortList([], each);
+    assert.equal(errors.length, 10);
+    assert.equal(errors.reduce((n, e) => n + e.count, 0), 100);
 });
 
 test('agents add a cell each and a count of the verdicts', async () => {
@@ -149,7 +175,8 @@ test('agents add a cell each and a count of the verdicts', async () => {
     }, { user_agents: { '66.249.66.1': 'Googlebot/2.1', '9.9.9.9': 'Googlebot/2.1' } });
     assert.equal(out.columns.at(-1), 'agent');
     assert.deepEqual(out.agents, { verified: 1, spoofed: 1 });
-    assert.deepEqual(out.rows.map((r) => r.at(-1)).sort(), ['', 'spoofed Googlebot', 'verified Googlebot']);
+    // Nothing flags a forged crawler's address, and a long list's cut takes the unflagged ones.
+    assert.deepEqual(out.rows.map((r) => r.at(-1)), ['spoofed Googlebot', 'verified Googlebot', '']);
 });
 
 test('the whole answer of a list keeps its totals and drops its rows', async () => {
@@ -168,14 +195,14 @@ test('a record of the caller\'s own leads its row', () => {
 test('lookup_domain cuts every long list and counts it', async () => {
     const paid = caseBody('domain-paid-answer');
     const ranges = Array.from({ length: 688 }, (_, i) => ({ ...paid.ip_ranges.ranges[0], range: `10.${i >> 8}.${i & 255}.0/24` }));
-    const big = { ...paid, ip_ranges: { ...paid.ip_ranges, total: 688, ranges: ranges } };
+    const big = { ...paid, ip_ranges: { ...paid.ip_ranges, total: 5000, ranges: ranges } };
     const def = toolsOver(async () => json(big)).get('lookup_domain');
     const out = await def.handler({ domain: 'example.com' });
     const { result, truncated } = out.structuredContent;
     assert.deepEqual(result.ip_ranges.ranges, ranges.slice(0, 25));
-    assert.equal(result.ip_ranges.total, 688);
-    assert.deepEqual(truncated['ip_ranges.ranges'], { shown: 25, total: 688 });
-    assert.match(truncated.note, /GET \/domain\/example\.com returns every one/);
+    // The API cuts this list itself, and says beside it how many there are.
+    assert.deepEqual(truncated['ip_ranges.ranges'], { shown: 25, total: 5000 });
+    assert.match(truncated.note, /GET \/domain\/example\.com returns more of each/);
     const validate = ajv.compile(def.tool.outputSchema);
     assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));
 
@@ -185,7 +212,7 @@ test('lookup_domain cuts every long list and counts it', async () => {
 
 for (const [name, arg, path, free, paid, items] of [
     ['lookup_asns', 'asns', '/asn/', 'asn-free-answer', 'asn-paid-answer', [64500, 64501, 64500]],
-    ['lookup_domains', 'domains', '/domain/', 'domain-free-answer', 'domain-paid-answer', ['a.com', 'b.com', 'a.com']],
+    ['lookup_domains', 'domains', '/domain/', 'domain-free-answer', 'domain-paid-answer', ['a.com', 'b.com', ' A.com.']],
 ]) {
     test(`${name} answers a row each, asks for each once, and keeps one's failure from the rest`, async () => {
         for (const [plan, body] of [['free', caseBody(free)], ['paid', caseBody(paid)]]) {
@@ -210,6 +237,18 @@ for (const [name, arg, path, free, paid, items] of [
     });
 }
 
+// "AS0" is a network nobody runs, and null says that the plan leaves the network out.
+test('a domain on no announced network has an empty one', async () => {
+    const paid = caseBody('domain-paid-answer');
+    const at = async (hosting) => {
+        const def = toolsOver(async () => json({ ...paid, hosting: hosting })).get('lookup_domains');
+        const { columns, rows } = (await def.handler({ domains: ['a.com'] })).structuredContent;
+        return rows[0][columns.indexOf('network')];
+    };
+    assert.equal(await at([{ ...paid.hosting[0], asn: { ...paid.hosting[0].asn, asn: 0, name: '' } }]), '');
+    assert.equal(await at([]), '');
+});
+
 test('the short catalog keeps what tells a family apart and what its license says', async () => {
     const licensed = {
         base: 'vpn_ip', name: 'VPN IP', summary: 'VPN ranges.', standing: 'licensed', open: false,
@@ -223,9 +262,9 @@ test('the short catalog keeps what tells a family apart and what its license say
     const out = await def.handler({});
     assert.deepEqual(out.structuredContent.databases, [
         { base: 'vpn_ip', name: 'VPN IP', standing: 'licensed', license_type: 'standard',
-            expires: '2027-01-01T00:00:00.000Z', versions: [{ id: 'vpn_ip_v1' }] },
+            starts: '2026-01-01T00:00:00.000Z', expires: '2027-01-01T00:00:00.000Z', versions: [{ id: 'vpn_ip_v1' }] },
         { base: 'tor_ip', name: 'Tor IP', standing: 'licensed', open: true, license_type: 'standard',
-            versions: [{ id: 'tor_ip_v1' }] },
+            starts: '2026-01-01T00:00:00.000Z', versions: [{ id: 'tor_ip_v1' }] },
     ]);
     const validate = ajv.compile(def.tool.outputSchema);
     assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));

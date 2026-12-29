@@ -22,8 +22,9 @@ export const LIST_ROWS_SHOWN = 250;
 /** How many of each thing the flagged addresses share an answer names. */
 const SHARED_NAMED = 5;
 
-/** How many of the addresses one error stopped an answer names. */
+/** How many of the addresses one error stopped an answer names, and how many errors it tells apart. */
 const FAILED_NAMED = 10;
+const REASONS_NAMED = 10;
 
 export type Cell = string | number | boolean | null;
 
@@ -74,7 +75,8 @@ export function rowOf(address: string, body: Record<string, unknown>): ListRow {
 
 /**
  * The short answer to a list. `leadColumns` names the cells each record's `lead` holds. The flagged records
- * come first, those that share a range beside each other, so a cut takes the least telling ones.
+ * come first, those that share a range beside each other, so a cut takes the least telling ones. `most` is how
+ * many rows it lists; Infinity lists them all, and names every address that went unanswered too.
  */
 export function shortList(
     records: ListRecord[], failed: FailedAddress[], opts: { leadColumns?: string[]; most?: number } = {},
@@ -110,7 +112,7 @@ export function shortList(
         columns: columns,
         rows: shown.map((r) => [...(r.lead ?? []), ...cells(r.row, withAgents)]),
         ...(cut.length > 0 && { left_out: { flagged: cutFlagged, other: cut.length - cutFlagged } }),
-        ...(failed.length > 0 && { errors: byMessage(failed) }),
+        ...(failed.length > 0 && { errors: byMessage(failed, most === Infinity ? Infinity : FAILED_NAMED) }),
     };
 }
 
@@ -143,7 +145,8 @@ export const SHORT_LIST_PROPERTIES = {
     rows: {
         type: 'array',
         items: { type: 'array', items: { type: ['string', 'integer', 'boolean', 'null'] } },
-        description: 'A record each, flagged ones first and those of one range together. `kinds` holds every kind '
+        description: 'A record each, flagged ones first, those of one range together, and then any that forged a '
+            + 'crawler\'s agent. `kinds` holds every kind '
             + 'found, the leading one first, joined by `+`, and is empty where nothing was. `also` holds what flags '
             + `nothing by itself: ${TRAITS.map((t) => `\`${t}\``).join(', ')}.`,
     },
@@ -166,7 +169,11 @@ export const SHORT_LIST_PROPERTIES = {
                 },
                 message: { type: 'string' },
                 count: { type: 'integer' },
-                first: { type: 'array', items: { type: 'string' } },
+                first: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description: `The first ${FAILED_NAMED} it stopped, or with \`detail: "rows"\` every one.`,
+                },
             },
             required: ['kind', 'message', 'count', 'first'],
         },
@@ -186,7 +193,14 @@ export function rangeOf(ip: string): string {
     if (v4 !== null) {
         return `${v4[1]}.0/24`;
     }
-    const [head, tail] = ip.split('::');
+    // Two spellings of one address are one address, and a dual-stack server logs an IPv4 visitor as an IPv6 one.
+    const plain = URL.canParse(`http://[${ip}]`) ? new URL(`http://[${ip}]`).hostname.slice(1, -1) : ip;
+    const mapped = /^::ffff:([0-9a-f]+):([0-9a-f]+)$/.exec(plain);
+    if (mapped !== null) {
+        const [high, low] = [parseInt(mapped[1], 16), parseInt(mapped[2], 16)];
+        return `${high >> 8}.${high & 255}.${low >> 8}.0/24`;
+    }
+    const [head, tail] = plain.split('::');
     const left = head === '' ? [] : head.split(':');
     const right = tail === undefined || tail === '' ? [] : tail.split(':');
     const zeros = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
@@ -200,10 +214,14 @@ function inReadingOrder(records: ListRecord[], ranges: Map<string, number>): Lis
         .filter(([range]) => (ranges.get(range) ?? 0) > 1)
         .sort(([, a], [, b]) => b.length - a.length);
     const crowds = new Set(crowded.map(([range]) => range));
+    const rest = records.filter((r) => !isFlagged(r.row));
+    const forged = (r: ListRecord): boolean => r.row.agent.startsWith('spoofed');
     return [
         ...crowded.flatMap(([, rs]) => rs),
         ...flagged.filter((r) => !crowds.has(rangeOf(r.row.ip))),
-        ...records.filter((r) => !isFlagged(r.row)),
+        // No kind flags a client that forges a crawler's agent, and it is what the agents were passed to find.
+        ...rest.filter(forged),
+        ...rest.filter((r) => !forged(r)),
     ];
 }
 
@@ -239,14 +257,24 @@ function mostShared(counts: Map<string, number>): [string, number][] {
 }
 
 // One reason often stops the whole list (a batch the plan has not got, a spent quota), and spelled out per
-// address it would run to megabytes.
-function byMessage(failed: FailedAddress[]): Record<string, unknown>[] {
-    return [...groupBy(failed, (f) => `${f.kind}\n${f.message}`).values()].map((fs) => ({
+// address it would run to megabytes. Some name the address they stopped, so they are told apart without it.
+function byMessage(failed: FailedAddress[], named: number): Record<string, unknown>[] {
+    const messageOf = (f: FailedAddress): string =>
+        (f.address.length > 2 ? f.message.replaceAll(f.address, 'the address') : f.message);
+    const reasons = [...groupBy(failed, (f) => `${f.kind}\n${messageOf(f)}`).values()]
+        .sort((a, b) => b.length - a.length);
+    const kept = reasons.length > REASONS_NAMED ? reasons.slice(0, REASONS_NAMED - 1) : reasons;
+    const others = reasons.slice(kept.length).flat();
+    const listed = (fs: FailedAddress[], message: string): Record<string, unknown> => ({
         kind: fs[0].kind,
-        message: fs[0].message,
+        message: message,
         count: fs.length,
-        first: fs.slice(0, FAILED_NAMED).map((f) => f.address),
-    }));
+        first: fs.slice(0, named).map((f) => f.address),
+    });
+    return [
+        ...kept.map((fs) => listed(fs, messageOf(fs[0]))),
+        ...(others.length > 0 ? [listed(others, `${reasons.length - kept.length} other reasons`)] : []),
+    ];
 }
 
 function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
