@@ -97,7 +97,20 @@ test('a relay counts as a relay whatever else it is', () => {
     assert.equal(row.provider, 'Apple iCloud Private Relay');
 });
 
-test('a bot that only claimed its operator is never given its name alone', () => {
+// Counted under one kind each, a list of VPN addresses on hosting networks has no hosting in it.
+test('an address of several kinds is counted under each of them too', async () => {
+    const out = (await shortOf({ '9.9.9.1': VPN, '9.9.9.2': VPN, '9.9.9.3': RESPROXY })).structuredContent;
+    assert.deepEqual(out.counts, { vpn: 2, resproxy: 1 });
+    assert.deepEqual(out.counts_overlapping, { vpn: 2, hosting: 2, resproxy: 1 });
+    const alone = (await shortOf({ '9.9.9.3': RESPROXY })).structuredContent;
+    assert.ok(!('counts_overlapping' in alone), 'where each is one kind, it would say the same twice');
+});
+
+test('an operator the API is not sure of is never given its name alone', () => {
+    const ispproxy = (confidence) => rowOf('9.9.9.9', {
+        is_ispproxy: true, ispproxy: { provider_name: 'Oxylabs', confidence: confidence },
+    }).provider;
+    assert.deepEqual(['high', 'medium', 'low'].map(ispproxy), ['Oxylabs', 'Oxylabs (likely)', 'Oxylabs (likely)']);
     const provider = (bot) => rowOf('9.9.9.9', { is_bot: true, bot: { provider_name: 'Google', ...bot } }).provider;
     assert.equal(provider({ identity: 'verified' }), 'Google');
     assert.equal(provider({ identity: 'spoofed' }), 'Google (spoofed)');

@@ -307,9 +307,11 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
                 name: 'lookup_ips',
                 title: 'Look up several IP addresses',
                 description: 'Look up a list of addresses in one call and get it back short: how many were '
-                    + 'checked and flagged, a count for each kind found (a VPN, a residential proxy, Tor, '
-                    + 'hosting and the rest), what the flagged ones share, such as a range or a network, and a '
-                    + 'row for each address, flagged ones first. Pass the whole list rather than splitting it '
+                    + 'checked and flagged, how many are each kind (a VPN, a residential proxy, Tor, hosting and '
+                    + 'the rest), what the flagged ones share, such as a range or a network, and a row for each '
+                    + 'address, flagged ones first. `counts` has an address once, under its most telling kind, '
+                    + 'and `counts_overlapping` under every kind it is, which says how many are hosting in all. '
+                    + 'Pass the whole list rather than splitting it '
                     + `yourself: a long one is batched for you. Past ${LIST_ROWS_SHOWN} addresses the rows `
                     + 'are cut, never the counts: `left_out` says how many, and `detail: "rows"` lists every '
                     + 'one. For the whole result of a few of them, call again with those and '

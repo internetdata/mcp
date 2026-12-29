@@ -75,7 +75,7 @@ A free key answers the basics on its organization's quota: an address's country-
 | Tool | What it answers |
 |---|---|
 | `lookup_ip` | What every database says about one address. Pass the `User-Agent` a client at that address sent as `user_agent`, and the answer's `user_agent` says whether the address bears it out, which tells a real crawler from one forging its agent. An answer without it did not check the agent. |
-| `lookup_ips` | A whole list of addresses in one call, [answered short](#reading-a-list): how many are flagged, a count for each kind, what the flagged ones share and a row for each address. `detail: "rows"` gives a row for every address of a list past 250, and `detail: "full"` each address's whole result. A long list is batched for you. `user_agents` takes one `User-Agent` per address, keyed as in `ips`, and checks each as `lookup_ip` does. Needs a key on a paid plan; with a key on the free plan, a list of up to 10 addresses is looked up one address at a time instead. |
+| `lookup_ips` | A whole list of addresses in one call, [answered short](#reading-a-list): how many are flagged and what they are, what the flagged ones share and a row for each address. `detail: "rows"` gives a row for every address of a list past 250, and `detail: "full"` each address's whole result. A long list is batched for you. `user_agents` takes one `User-Agent` per address, keyed as in `ips`, and checks each as `lookup_ip` does. Needs a key on a paid plan; with a key on the free plan, a list of up to 10 addresses is looked up one address at a time instead. |
 | `lookup_asn` | What we know about one AS, by its number: its registration, its prefixes, RPKI status and Whois record, its rank and Tier 1 flag, its upstreams, peers and downstreams, and the domains it hosts. |
 | `lookup_asns` | Up to 100 ASNs in one call, a row each: who runs it, its country, the kind of network, how many addresses and prefixes it announces, and its rank. |
 | `lookup_domain` | What we know about one domain: whether it is registered, which DNS record types it has, the records themselves, the network announcing each address, the other domains on its first IPv4 address, the domains naming it as their nameserver or mail server, the company behind it, its organization's IP ranges, whether it is disposable, what its home page says and links to, and the domains redirecting or linking to it. A list stops at 25 entries, and `truncated` gives its whole length. |
@@ -137,13 +137,14 @@ An assistant stops reading a long answer, and a hundred whole results are past t
   "flagged": 9,
   "unanswered": 0,
   "counts": { "hosting": 5, "vpn": 3, "tor": 1 },
+  "counts_overlapping": { "hosting": 8, "vpn": 3, "tor": 1 },
   "shared": { "ranges": [["146.70.116.0/24", 3]], "networks": [["AS9009 M247 Europe SRL", 3]], "...": "..." },
   "columns": ["ip", "country", "asn", "network", "kinds", "provider", "also"],
   "rows": [["146.70.116.130", "AT", 9009, "M247 Europe SRL", "vpn+hosting", "Mullvad", ""], "..."]
 }
 ```
 
-Flagged addresses come first, those of one range together. The rows stop at 250 and the counts never do, and `left_out` says how many rows were cut. `detail: "rows"` lists every one.
+`counts` has each address once, under its most telling kind, and `counts_overlapping` under every kind it is, such as a VPN on a hosting network. Flagged addresses come first, those of one range together. The rows stop at 250 and the counts never do, and `left_out` says how many rows were cut. `detail: "rows"` lists every one.
 
 ## Two spellings of a database ID
 

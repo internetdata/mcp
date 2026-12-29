@@ -37,7 +37,7 @@ export interface ListRow {
     network: string;
     /** Every kind it is, the leading one first. */
     kinds: string[];
-    /** Whose the leading kind is, where the answer says: `Mullvad`, or `Google (spoofed)` for a bot that only claims to be. */
+    /** Whose the leading kind is, where the answer says, with any doubt behind the name: `Google (spoofed)`. */
     provider: string;
     also: string[];
     /** What its `User-Agent` was judged, `spoofed Googlebot`; '' where none was checked. */
@@ -73,12 +73,22 @@ export function rowOf(address: string, body: Record<string, unknown>): ListRow {
     };
 }
 
-// A bot nobody vouches for has only claimed its operator's name, so a row never gives that name alone.
+// A row never gives a name alone that the API is not sure of: `Google (spoofed)`, `Oxylabs (likely)`.
 function providerOf(body: Record<string, unknown>, kind: string): string {
     const detail = objectAt(body, kind);
     const name = textAt(detail, 'provider_name');
-    const identity = kind === 'bot' ? textAt(detail, 'identity') : '';
-    return name === '' || identity === '' || identity === 'verified' ? name : `${name} (${identity})`;
+    const doubt = doubtOf(kind, detail);
+    return name === '' || doubt === '' ? name : `${name} (${doubt})`;
+}
+
+function doubtOf(kind: string, detail: Record<string, unknown>): string {
+    if (kind === 'bot') {
+        // Until somebody vouches for the address, a bot's operator is the one it claimed.
+        const identity = textAt(detail, 'identity');
+        return identity === 'verified' ? '' : identity;
+    }
+    const confidence = textAt(detail, 'confidence');
+    return kind === 'ispproxy' && confidence !== '' && confidence !== 'high' ? 'likely' : '';
 }
 
 /**
@@ -109,7 +119,9 @@ export function shortList(
         checked: rows.length,
         flagged: flagged.length,
         unanswered: failed.length,
-        counts: Object.fromEntries(byKind(flagged)),
+        counts: countsOf(flagged.map((r) => r.kinds[0])),
+        // Most VPN addresses are hosting too, so counted once each they'd hide nearly all the hosting there is.
+        ...(flagged.some((r) => r.kinds.length > 1) && { counts_overlapping: countsOf(flagged.flatMap((r) => r.kinds)) }),
         ...(withAgents && { agents: Object.fromEntries(agents) }),
         shared: {
             ranges: mostShared(ranges),
@@ -133,6 +145,12 @@ export const SHORT_LIST_PROPERTIES = {
         type: 'object',
         description: 'Flagged records by their leading kind, adding up to `flagged`. A kind is the API\'s flag '
             + `without its \`is_\`: ${KINDS.map((k) => `\`${k}\``).join(', ')}.`,
+        additionalProperties: { type: 'integer' },
+    },
+    counts_overlapping: {
+        type: 'object',
+        description: 'Flagged records under every kind they are, so one can be in several and these add up to more '
+            + 'than `flagged`. Absent where each is one kind alone, as `counts` then says it all.',
         additionalProperties: { type: 'integer' },
     },
     agents: {
@@ -240,9 +258,12 @@ function cells(row: ListRow, withAgent: boolean): Cell[] {
     ];
 }
 
-function byKind(flagged: ListRow[]): [string, number][] {
-    const counted = countBy(flagged, (r) => r.kinds[0]);
-    return [...counted].sort(([, a], [, b]) => b - a);
+function countsOf(kinds: string[]): Record<string, number> {
+    const counted = new Map<string, number>();
+    for (const kind of kinds) {
+        counted.set(kind, (counted.get(kind) ?? 0) + 1);
+    }
+    return Object.fromEntries([...counted].sort(([, a], [, b]) => b - a));
 }
 
 function networkOf(row: ListRow): string {
