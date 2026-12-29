@@ -126,7 +126,7 @@ export function shortList(
         shared: {
             ranges: mostShared(ranges),
             networks: mostShared(countBy(flagged, networkOf)),
-            providers: mostShared(countBy(flagged, (r) => r.provider)),
+            providers: sharedProviders(flagged),
             countries: mostShared(countBy(flagged, (r) => r.country)),
         },
         columns: columns,
@@ -283,6 +283,15 @@ function countBy(rows: ListRow[], keyOf: (row: ListRow) => string): Map<string, 
 
 function mostShared(counts: Map<string, number>): [string, number][] {
     return [...counts].filter(([, n]) => n > 1).sort(([, a], [, b]) => b - a).slice(0, SHARED_NAMED);
+}
+
+// An operator sure of at one address and likely at the next is one operator, and split in two it may look like none.
+function sharedProviders(flagged: ListRow[]): [string, number][] {
+    const named = new Set(flagged.map((r) => r.provider));
+    return mostShared(countBy(flagged, (r) => {
+        const plain = r.provider.replace(/ \(likely\)$/, '');
+        return named.has(plain) ? plain : r.provider;
+    }));
 }
 
 // One reason often stops the whole list (a batch the plan has not got, a spent quota), and spelled out per

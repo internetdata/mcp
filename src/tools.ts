@@ -534,7 +534,7 @@ export async function checkList(
 // object's prototype rather than a key, so that entry would vanish from the answer. fromEntries defines
 // every address as a key of its own.
 function fullList(list: CheckedList): Record<string, unknown> {
-    const { checked, flagged, unanswered, counts } = shortList(
+    const { checked, flagged, unanswered, counts, counts_overlapping } = shortList(
         list.answered.map((a) => ({ row: rowOf(a.address, a.body) })), list.failed);
     const values = new Map<string, unknown>([
         ...list.answered.map((a) => [a.address, a.body] as const),
@@ -546,6 +546,7 @@ function fullList(list: CheckedList): Record<string, unknown> {
         flagged: flagged,
         unanswered: unanswered,
         counts: counts,
+        ...(counts_overlapping !== undefined && { counts_overlapping: counts_overlapping }),
         results: Object.fromEntries(list.addresses.map((a) => [a, values.get(a)])),
     };
 }

@@ -111,6 +111,11 @@ test('an operator the API is not sure of is never given its name alone', () => {
         is_ispproxy: true, ispproxy: { provider_name: 'Oxylabs', confidence: confidence },
     }).provider;
     assert.deepEqual(['high', 'medium', 'low'].map(ispproxy), ['Oxylabs', 'Oxylabs (likely)', 'Oxylabs (likely)']);
+    const shared = (...confidences) => shortList(confidences.map((c, i) => ({ row: rowOf(`9.9.9.${i}`, {
+        is_ispproxy: true, ispproxy: { provider_name: 'Oxylabs', confidence: c },
+    }) })), []).shared.providers;
+    assert.deepEqual(shared('high', 'medium', 'low'), [['Oxylabs', 3]], 'one operator, however sure of each address');
+    assert.deepEqual(shared('medium', 'low'), [['Oxylabs (likely)', 2]]);
     const provider = (bot) => rowOf('9.9.9.9', { is_bot: true, bot: { provider_name: 'Google', ...bot } }).provider;
     assert.equal(provider({ identity: 'verified' }), 'Google');
     assert.equal(provider({ identity: 'spoofed' }), 'Google (spoofed)');
@@ -202,7 +207,8 @@ test('agents add a cell each and a count of the verdicts', async () => {
 
 test('the whole answer of a list keeps its totals and drops its rows', async () => {
     const { structuredContent: out } = await shortOf({ '9.9.9.1': {}, '9.9.9.2': VPN }, { detail: 'full' });
-    assert.deepEqual(Object.keys(out), ['coverage', 'checked', 'flagged', 'unanswered', 'counts', 'results']);
+    assert.deepEqual(Object.keys(out),
+        ['coverage', 'checked', 'flagged', 'unanswered', 'counts', 'counts_overlapping', 'results']);
     assert.equal(out.results['9.9.9.2'].vpn.provider_name, 'Mullvad');
 });
 
