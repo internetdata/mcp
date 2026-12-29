@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.0.0 - 2026-12-29
+
+### Breaking changes
+
+- Answer a list short, and take up to 100 ASNs or domains in one call ([`6ff5134`](https://github.com/internetdata/mcp/commit/6ff5134e77426a14168a34f288a335a73d2db4fb))
+
+### Features
+
+- Serve the package's skills, and say what the server is for ([`788db8a`](https://github.com/internetdata/mcp/commit/788db8a07b496215a888c3d1d6286e385fc001a7))
+- Give a row for every address when asked, and list a forged crawler before a clean address ([`ae8a78b`](https://github.com/internetdata/mcp/commit/ae8a78b0b6afa6dd7aaad74635169d8350b25b7e))
+
 ## 4.4.11 - 2026-12-29
 
 ### Fixes

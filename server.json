@@ -8,12 +8,12 @@
     "url": "https://github.com/internetdata/mcp",
     "source": "github"
   },
-  "version": "4.4.11",
+  "version": "5.0.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "internetdata-mcp",
-      "version": "4.4.11",
+      "version": "5.0.0",
       "transport": {
         "type": "stdio"
       },
