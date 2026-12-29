@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.0.1 - 2026-12-29
+
+### Fixes
+
+- review-traffic: say plainly that a low ISP proxy match is the least sure one ([`10bc5eb`](https://github.com/internetdata/mcp/commit/10bc5eb470852667f6870d9cc37b21bcd559d6f4))
+- Re-pin spec 2026.12.29 ([`b7b3a48`](https://github.com/internetdata/mcp/commit/b7b3a48c11b68d841b85de21c1988e858a32abe1))
+
 ## 5.0.0 - 2026-12-29
 
 ### Breaking changes
