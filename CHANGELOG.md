@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.0.3 - 2026-12-29
+
+### Fixes
+
+- Skills: ask before a list goes past the quota, and say what wasn't checked ([`b141612`](https://github.com/internetdata/mcp/commit/b14161216c8f88c56f02b69aee3f1c3fd13bff07))
+
 ## 5.0.2 - 2026-12-29
 
 ### Fixes
