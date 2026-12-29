@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.0.2 - 2026-12-29
+
+### Fixes
+
+- lookup_asns, lookup_domains: the description says what they do, not what they cost ([`8f9884f`](https://github.com/internetdata/mcp/commit/8f9884fa6e5aec4e1f4901df0578770493439fdb))
+
 ## 5.0.1 - 2026-12-29
 
 ### Fixes
