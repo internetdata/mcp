@@ -37,7 +37,7 @@ export interface ListRow {
     network: string;
     /** Every kind it is, the leading one first. */
     kinds: string[];
-    /** The leading kind's provider, where the answer names one. */
+    /** Whose the leading kind is, where the answer says: `Mullvad`, or `Google (spoofed)` for a bot that only claims to be. */
     provider: string;
     also: string[];
     /** What its `User-Agent` was judged, `spoofed Googlebot`; '' where none was checked. */
@@ -67,10 +67,18 @@ export function rowOf(address: string, body: Record<string, unknown>): ListRow {
         asn: typeof asn['asn'] === 'number' && asn['asn'] > 0 ? asn['asn'] : null,
         network: textAt(asn, 'name'),
         kinds: kinds,
-        provider: kinds.length === 0 ? '' : textAt(objectAt(body, kinds[0]), 'provider_name'),
+        provider: kinds.length === 0 ? '' : providerOf(body, kinds[0]),
         also: TRAITS.filter((t) => body[`is_${t}`] === true),
         agent: `${textAt(agent, 'verdict')} ${textAt(agent, 'agent')}`.trim(),
     };
+}
+
+// A bot nobody vouches for has only claimed its operator's name, so a row never gives that name alone.
+function providerOf(body: Record<string, unknown>, kind: string): string {
+    const detail = objectAt(body, kind);
+    const name = textAt(detail, 'provider_name');
+    const identity = kind === 'bot' ? textAt(detail, 'identity') : '';
+    return name === '' || identity === '' || identity === 'verified' ? name : `${name} (${identity})`;
 }
 
 /**

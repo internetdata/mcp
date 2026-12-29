@@ -97,6 +97,14 @@ test('a relay counts as a relay whatever else it is', () => {
     assert.equal(row.provider, 'Apple iCloud Private Relay');
 });
 
+test('a bot that only claimed its operator is never given its name alone', () => {
+    const provider = (bot) => rowOf('9.9.9.9', { is_bot: true, bot: { provider_name: 'Google', ...bot } }).provider;
+    assert.equal(provider({ identity: 'verified' }), 'Google');
+    assert.equal(provider({ identity: 'spoofed' }), 'Google (spoofed)');
+    assert.equal(provider({ identity: 'undeclared', provider_name: '' }), '');
+    assert.equal(rowOf('9.9.9.9', { is_bot: true }).provider, '', 'a plan that answers the flag alone names nobody');
+});
+
 test('flagged addresses of one range stand together, the most crowded range first', async () => {
     const { structuredContent: out } = await shortOf({
         '9.9.9.1': VPN, '8.1.1.1': RESPROXY, '7.7.7.1': RESPROXY, '9.9.9.200': VPN,
