@@ -57,6 +57,7 @@
     "dependencies": {
         "@internetdata/internetdata": "^3.10.1",
         "@modelcontextprotocol/server": "^2.2.0",
+        "p-limit": "^6.2.0",
         "zod": "^4.1.12"
     },
     "devDependencies": {

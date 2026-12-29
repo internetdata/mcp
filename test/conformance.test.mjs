@@ -263,7 +263,7 @@ test('an IPv4-mapped address is the IPv4 address it carries, keyed as passed', a
     }
 
     const ips = data.ipv4Mapped.map((c) => c.ip);
-    const out = await tools.get('lookup_ips').handler({ ips: ips });
+    const out = await tools.get('lookup_ips').handler({ ips: ips, detail: 'full' });
     assert.deepEqual(Object.keys(out.structuredContent.results), ips);
     for (const c of data.ipv4Mapped) {
         assert.equal(out.structuredContent.results[c.ip].ip, c.carries, c.ip);
@@ -277,7 +277,7 @@ test('an IPv4-mapped address is the IPv4 address it carries, keyed as passed', a
 const VOCABULARY_TOOLS = {
     lookup: { name: 'lookup_ip', under: ['result'], args: (target) => ({ ip: target }) },
     myEntitlement: { name: 'my_entitlement', under: ['entitlement'] },
-    listDatabases: { name: 'list_databases', under: [] },
+    listDatabases: { name: 'list_databases', under: [], args: () => ({ detail: 'full' }) },
     listDownloads: { name: 'list_downloads', under: [] },
 };
 
@@ -315,7 +315,7 @@ test('a value the API adds to a list comes back as served, and only a closed lis
 test('batch coverage comes from a served answer, never from a bogon', async () => {
     const free = lookupCase('free-answer');
     const out = await toolsFor(lookupServing(free.body).fetch).get('lookup_ips')
-        .handler({ ips: ['10.0.0.1', free.target] });
+        .handler({ ips: ['10.0.0.1', free.target], detail: 'full' });
 
     assert.deepEqual(out.structuredContent.coverage.not_included, [...LOOKUP_GATED_MEMBERS],
         'the bogon\'s full shape must not be read as full plan coverage');
@@ -342,7 +342,7 @@ test('a capped batch entry is that address\'s error, and the batch returns', asy
         const tool = toolsFor(fetchImpl, { cache: true }).get('lookup_ips');
         const runs = c.name.includes('cache-hit') ? 2 : 1;
         for (let run = 1; run <= runs; run++) {
-            const out = await tool.handler({ ips: c.input });
+            const out = await tool.handler({ ips: c.input, detail: 'full' });
             const { results, coverage } = out.structuredContent;
             const where = `${c.name}, run ${run}`;
 
@@ -463,7 +463,7 @@ function toolsFor(fetchImpl, opts = {}) {
 test('every corpus error reaches the model with its kind and retryability', async () => {
     for (const c of data.errors) {
         const stub = serving(c.body, c.status, c.headers ?? {});
-        const out = await toolsFor(stub.fetch).get('list_databases').handler({});
+        const out = await toolsFor(stub.fetch).get('list_databases').handler({ detail: 'full' });
 
         assert.equal(out.isError, true, `${c.name}: must be a tool error`);
         assert.equal(out.structuredContent, undefined,
@@ -486,9 +486,9 @@ test('the two 429s stay distinguishable at the tool boundary', async () => {
     const spent = data.errors.find((c) => c.name === 'quota-spent');
 
     const a = await toolsFor(serving(transient.body, 429, transient.headers).fetch)
-        .get('list_databases').handler({});
+        .get('list_databases').handler({ detail: 'full' });
     const b = await toolsFor(serving(spent.body, 429).fetch)
-        .get('list_databases').handler({});
+        .get('list_databases').handler({ detail: 'full' });
 
     assert.equal(JSON.parse(a.content[0].text).error.retryable, true);
     assert.equal(JSON.parse(b.content[0].text).error.retryable, false);
@@ -537,7 +537,7 @@ test('listing-is-returned-as-served: nothing is filtered, reordered or invented'
             versions: [{ id: `fam_${i}_v1`, version: 1, summary: 'v1', formats: [...data.formats] }],
         })),
     };
-    const out = await toolsFor(serving(served).fetch).get('list_databases').handler({});
+    const out = await toolsFor(serving(served).fetch).get('list_databases').handler({ detail: 'full' });
     assert.deepEqual(out.structuredContent, served);
 });
 
@@ -567,7 +567,7 @@ test('a-listing-is-never-reused-across-clients: each call asks again', async () 
             versions: [{ id: 'other_v1', version: 1, summary: 'v1', formats: ['csvgz'] }],
         }],
     });
-    const out = await toolsFor(second.fetch).get('list_databases').handler({});
+    const out = await toolsFor(second.fetch).get('list_databases').handler({ detail: 'full' });
     assert.equal(out.structuredContent.databases.length, 1,
         'a second client must not see the first one\'s answer');
 });

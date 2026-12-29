@@ -19,8 +19,8 @@ import { skipForNoKey, stagingKey } from '../lib/key.mjs';
 
 const BASE_URL = 'https://api-staging.internetdata.io';
 const TOOL_NAMES = [
-    'lookup_ip', 'lookup_ips', 'lookup_asn', 'lookup_domain', 'my_entitlement', 'list_databases',
-    'database_metadata', 'database_checksum', 'list_downloads',
+    'lookup_ip', 'lookup_ips', 'lookup_asn', 'lookup_asns', 'lookup_domain', 'lookup_domains', 'my_entitlement',
+    'list_databases', 'database_metadata', 'database_checksum', 'list_downloads',
 ];
 
 // One of each kind of lookup, the spec's own examples.
@@ -124,6 +124,24 @@ test('a lookup with the key matches its coverage too', { skip: NO_KEY }, async (
     });
 });
 
+// Whatever the key's plan answers of a list, each entry is accounted for once: a row, or an unanswered one.
+test('a list of each kind is answered with a row or a reason for every entry', { skip: NO_KEY }, async () => {
+    await withClient(async (client) => {
+        const ips = ['146.70.116.130', '9.9.9.9', '10.0.0.1'];
+        const list = structured(await client.callTool({ name: 'lookup_ips', arguments: { ips: ips } }));
+        assert.equal(list.checked + list.unanswered, ips.length);
+        assert.equal(list.rows.length, list.checked);
+        assert.equal(Object.values(list.counts).reduce((a, b) => a + b, 0), list.flagged);
+        for (const [name, args] of [
+            ['lookup_asns', { asns: [9009, 15169] }], ['lookup_domains', { domains: ['example.com', 'iana.org'] }],
+        ]) {
+            const { rows, columns, errors = [] } = structured(await client.callTool({ name: name, arguments: args }));
+            assert.equal(rows.length + errors.reduce((n, e) => n + e.count, 0), 2, name);
+            assert.ok(rows.every((r) => r.length === columns.length), `${name}: a cell for every column`);
+        }
+    });
+});
+
 // Every database endpoint is authenticated, so this is what a keyless caller sees.
 // It has to be a readable tool error the model can act on, not a crashed server.
 test('no key gets a readable refusal, not a crash', async () => {
@@ -158,7 +176,7 @@ test('the catalog answers what this key is entitled to see', { skip: NO_KEY }, a
 test('a versioned ID is accepted where the base ID is refused', { skip: NO_KEY }, async () => {
     await withClient(async (client) => {
         const { databases } = structured(
-            await client.callTool({ name: 'list_databases', arguments: {} }));
+            await client.callTool({ name: 'list_databases', arguments: { detail: 'full' } }));
         const family = databases.find((db) => db.standing === 'licensed');
         if (family === undefined) {
             return;
@@ -183,7 +201,7 @@ test('a versioned ID is accepted where the base ID is refused', { skip: NO_KEY }
 test('checksums come back nested, for a real licensed build', { skip: NO_KEY }, async () => {
     await withClient(async (client) => {
         const { databases } = structured(
-            await client.callTool({ name: 'list_databases', arguments: {} }));
+            await client.callTool({ name: 'list_databases', arguments: { detail: 'full' } }));
         const family = databases.find((db) => db.standing === 'licensed');
         if (family === undefined) {
             return;

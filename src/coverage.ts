@@ -27,8 +27,9 @@ interface KindMembers {
     gated: readonly string[];
     /** The members of each detail object, any of which a plan can leave out. */
     details: Readonly<Record<string, readonly string[]>>;
-    /** What was never checked, as the note names it. */
+    /** What was never checked, as the note names it, and several of them. */
     subject: string;
+    many: string;
     /** What a model must not conclude from an absent member. */
     misreading: string;
 }
@@ -39,6 +40,7 @@ const KINDS: Record<LookupKind, KindMembers> = {
         gated: LOOKUP_GATED_MEMBERS,
         details: LOOKUP_DETAIL_MEMBERS,
         subject: 'the address',
+        many: 'addresses',
         misreading: 'that the address is not a VPN, a proxy, hosting or a CDN, or that a detail of its '
             + 'location, network or abuse contact is unknown',
     },
@@ -47,6 +49,7 @@ const KINDS: Record<LookupKind, KindMembers> = {
         gated: ASN_LOOKUP_GATED_MEMBERS,
         details: {},
         subject: 'the AS',
+        many: 'ASNs',
         misreading: 'that the AS announces nothing or has no Whois record',
     },
     domain: {
@@ -54,6 +57,7 @@ const KINDS: Record<LookupKind, KindMembers> = {
         gated: DOMAIN_LOOKUP_GATED_MEMBERS,
         details: {},
         subject: 'the domain',
+        many: 'domains',
         misreading: 'that the domain is not a disposable email domain or has no DNS records or IP ranges',
     },
 };
@@ -105,10 +109,25 @@ export function coverageOf(body: Record<string, unknown>, kind: LookupKind = 'ip
  * batch and `NOTE_MIXED` says the answers differ. What a detail object lacks is
  * joined across the batch instead: only a VPN's answer can lack `vpn.confidence`,
  * so there two answers of one plan differ.
+ *
+ * `failed` counts the entries answered with an error. The note opens with it, or
+ * "every field was checked" would stand for entries that never were.
  */
-export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
+export function batchCoverage(
+    bodies: Record<string, unknown>[], kind: LookupKind = 'ip', failed = 0,
+): Coverage {
+    const coverage = servedCoverage(bodies, kind);
+    if (failed === 0) {
+        return coverage;
+    }
+    const unanswered = `No answer for ${failed} of the ${bodies.length + failed} ${KINDS[kind].many} in this batch. `
+        + 'Nothing was checked for them, and what follows is about the others.';
+    return { ...coverage, note: `${unanswered} ${coverage.note}` };
+}
+
+function servedCoverage(bodies: Record<string, unknown>[], kind: LookupKind): Coverage {
     const answered = bodies.filter((b) => b['is_bogon'] !== true)
-        .map((b) => ({ body: b, lists: listsOf(b, KINDS.ip) }));
+        .map((b) => ({ body: b, lists: listsOf(b, KINDS[kind]) }));
     if (answered.length === 0) {
         return { note: NOTE_UNKNOWN, included: [], not_included: [] };
     }
@@ -118,7 +137,7 @@ export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
     const details = [...new Set(answered.flatMap((a) => a.lists.details))]
         .filter((d) => !gated.includes(d.split('.')[0]));
     const notIncluded = [...gated, ...details];
-    const note = noteFor(notIncluded, KINDS.ip);
+    const note = noteFor(notIncluded, KINDS[kind]);
     const alike = answered.every((a) => a.lists.gated.length === gated.length
         && !details.some((d) => served(a.body, d)));
     return { note: alike ? note : `${NOTE_MIXED} ${note}`, included: included, not_included: notIncluded };

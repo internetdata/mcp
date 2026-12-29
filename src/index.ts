@@ -1,5 +1,11 @@
-export { createTools, registerTools, DOWNLOADS_LIMIT } from './tools.js';
-export type { ToolContext, ToolDef } from './tools.js';
+export {
+    checkList, createTools, DOWNLOADS_LIMIT, FREE_SINGLE_LOOKUPS, registerTools, toolError,
+} from './tools.js';
+export type { CheckedList, ToolCall, ToolContext, ToolDef } from './tools.js';
+export {
+    KINDS, LIST_ROWS_SHOWN, rangeOf, rowOf, SHORT_LIST_PROPERTIES, SHORT_LIST_REQUIRED, shortList, TRAITS,
+} from './list.js';
+export type { Cell, FailedAddress, ListRecord, ListRow } from './list.js';
 export { coverageOf, batchCoverage, COVERAGE_SCHEMA } from './coverage.js';
 export type { Coverage, LookupKind } from './coverage.js';
 export {
