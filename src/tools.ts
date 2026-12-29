@@ -618,12 +618,21 @@ function cellAt(body: Record<string, unknown>, path: string): Cell {
 }
 
 const { columns: COLUMNS_SCHEMA, errors: ERRORS_SCHEMA } = SHORT_LIST_PROPERTIES;
+const { first: FIRST_SCHEMA, ...REASON_SCHEMA } = ERRORS_SCHEMA.items.properties;
 
 const MANY_SCHEMA = objectSchema({
     coverage: COVERAGE_SCHEMA,
     columns: COLUMNS_SCHEMA,
     rows: { type: 'array', items: { type: 'array', items: { type: ['string', 'integer', 'boolean', 'null'] } } },
-    errors: ERRORS_SCHEMA,
+    // A call holds few enough to name each one, and has no `detail` to ask for the rest with.
+    errors: {
+        ...ERRORS_SCHEMA,
+        description: 'Why any went unanswered, one entry per reason, with each one it stopped.',
+        items: {
+            ...ERRORS_SCHEMA.items,
+            properties: { ...REASON_SCHEMA, first: { ...FIRST_SCHEMA, description: 'Every one it stopped.' } },
+        },
+    },
 }, ['coverage', 'columns', 'rows']);
 
 /** Each entry looked up on its own, a few at a time, and answered as a row, one's failure kept from the rest. */
@@ -646,7 +655,7 @@ async function manyRows<T extends string | number>(
     })));
     const answered = answers.flatMap((a) => (a.row === undefined ? [] : [a]));
     const failed = answers.flatMap((a) => (a.failed === undefined ? [] : [a.failed]));
-    const { errors } = shortList([], failed);
+    const { errors } = shortList([], failed, { most: Infinity });
     return {
         coverage: batchCoverage(answered.map((a) => a.shape), kind, failed.length),
         columns: Object.keys(columns),

@@ -245,6 +245,19 @@ for (const [name, arg, path, free, paid, items] of [
     });
 }
 
+// These two take no `detail`, so one left unnamed is one nobody can tell went unchecked.
+test('a list of domains names each that went unanswered, and no answer points to an argument its tool lacks', async () => {
+    const lost = Array.from({ length: 30 }, (_, i) => `lost${i}.com`);
+    const tools = toolsOver(async (input) => (new URL(input.url).pathname.includes('lost')
+        ? json({ error: 'no' }, 400) : json(caseBody('domain-paid-answer'))));
+    const { errors } = (await tools.get('lookup_domains').handler({ domains: ['a.com', ...lost] })).structuredContent;
+    assert.deepEqual(errors.map((e) => [e.count, e.first]), [[30, lost]]);
+    for (const { tool } of tools.values()) {
+        const pointsToDetail = JSON.stringify([tool.description, tool.outputSchema]).includes('`detail');
+        assert.ok(!pointsToDetail || 'detail' in tool.inputSchema.properties, tool.name);
+    }
+});
+
 // "AS0" is a network nobody runs, and null says that the plan leaves the network out.
 test('a domain on no announced network has an empty one', async () => {
     const paid = caseBody('domain-paid-answer');
