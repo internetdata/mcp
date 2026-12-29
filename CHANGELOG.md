@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 4.4.10 - 2026-12-29
+
+### Fixes
+
+- Require client SDK 3.10.1: refuse text that is no domain, and a base URL that would leak the key ([`2cb3585`](https://github.com/internetdata/mcp/commit/2cb3585a63db8eb01fa302a6ef6107998bc44680))
+
 ## 4.4.9 - 2026-12-28
 
 ### Fixes
