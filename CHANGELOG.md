@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.1.0 - 2026-12-29
+
+### Features
+
+- A list also counts each address under every kind it is ([`52fcc0c`](https://github.com/internetdata/mcp/commit/52fcc0c21e3582fa14d6ffbdccfb1235121a233f))
+
+### Fixes
+
+- An ISP proxy's likely operator reads as likely, and counts as one with the sure ones ([`562ee92`](https://github.com/internetdata/mcp/commit/562ee92893f20a8a81db15d0c5a5cb214b998e82))
+
 ## 5.0.4 - 2026-12-29
 
 ### Fixes
