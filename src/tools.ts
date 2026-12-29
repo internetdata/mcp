@@ -386,9 +386,8 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
                 description: `Up to ${MANY} autonomous systems in one call, a row each: the operator, its country, the `
                     + 'kind of network it runs, how many IPv4 addresses and prefixes it announces, its rank and '
                     + 'whether it is Tier 1. Prefer this over repeated `lookup_asn` calls when you have several, '
-                    + 'and call `lookup_asn` for one whose prefixes, neighbors or Whois record you need. Each AS '
-                    + 'counts as one lookup. An AS no database knows comes back with an empty name. A null is a '
-                    + 'field that is not in the plan. '
+                    + 'and call `lookup_asn` for one whose prefixes, neighbors or Whois record you need. An AS no '
+                    + 'database knows comes back with an empty name. A null is a field that is not in the plan. '
                     + 'Always read `coverage.note` before concluding anything from a field that is not in '
                     + 'the result.',
                 inputSchema: jsonSchema(ASN_LIST_INPUT),
@@ -448,8 +447,8 @@ function lookupTools(ctx: ToolContext): ToolDef[] {
                     + 'takes mail, whether it is a disposable email domain, the company behind it, the network its '
                     + 'first address is on, and how many other domains share that address. Prefer this over '
                     + 'repeated `lookup_domain` calls when you have several, such as the domains of a sign-up '
-                    + 'list, and call `lookup_domain` for one whose records you need. Each domain counts as one '
-                    + 'lookup. A null is a field that is not in the plan. '
+                    + 'list, and call `lookup_domain` for one whose records you need. A null is a field that is '
+                    + 'not in the plan. '
                     + 'Always read `coverage.note` before concluding anything from a field that is not in '
                     + 'the result.',
                 inputSchema: jsonSchema(DOMAIN_LIST_INPUT),

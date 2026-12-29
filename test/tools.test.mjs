@@ -165,6 +165,14 @@ test('every tool states whether it reads, destroys and reaches the open world', 
     }
 });
 
+// OpenAI's scan reads a description as a person would: one that says what a call costs, or that something is deleted, has
+// its read-only hint doubted, and the tool is held back from ChatGPT until an appeal.
+test('no tool says what a call costs, nor that it deletes', () => {
+    for (const { tool } of toolsFor(serving(CATALOG).fetch)) {
+        assert.doesNotMatch(tool.description, /\b(costs?|counts? as|charged?|billed|invoiced?|deletes?|deleted)\b/i, tool.name);
+    }
+});
+
 // OpenAI's openWorldHint is a public or open-ended set of entities: any address, AS or domain is
 // one, where the account, our own catalog and the organization's own downloads are bounded.
 test('only the lookups reach the open world', () => {
