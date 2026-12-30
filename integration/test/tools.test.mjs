@@ -20,8 +20,12 @@ import { skipForNoKey, stagingKey } from '../lib/key.mjs';
 const BASE_URL = 'https://api-staging.internetdata.io';
 const TOOL_NAMES = [
     'lookup_ip', 'lookup_ips', 'lookup_asn', 'lookup_asns', 'lookup_domain', 'lookup_domains', 'my_entitlement',
-    'list_databases', 'database_metadata', 'database_checksum', 'list_downloads',
+    'list_databases', 'database_metadata', 'database_checksum', 'list_downloads', 'list_deliveries', 'delivery_history',
+    'save_delivery', 'test_delivery', 'control_delivery', 'delete_delivery', 'delivery_secret',
 ];
+
+// What each of these changes is the organization's account, or its storage.
+const CHANGES = ['save_delivery', 'test_delivery', 'control_delivery', 'delete_delivery', 'delivery_secret'];
 
 // One of each kind of lookup, the spec's own examples.
 const LOOKUPS = [
@@ -76,7 +80,7 @@ test('the server starts and lists its tools', async () => {
         assert.deepEqual(tools.map((t) => t.name), TOOL_NAMES);
         assert.ok(!tools.some((t) => t.name.includes('download') && t.name !== 'list_downloads'));
         for (const t of tools) {
-            assert.equal(t.annotations.readOnlyHint, true, `${t.name} is not read-only`);
+            assert.equal(t.annotations.readOnlyHint, !CHANGES.includes(t.name), `${t.name}: readOnlyHint`);
         }
     }, { withKey: false });
 });

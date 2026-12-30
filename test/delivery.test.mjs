@@ -44,7 +44,7 @@ const EVENT = {
 };
 
 // Answers by method and path, and keeps what was asked.
-function api(answers) {
+function api(answers, otherwise = [404, { rc: 'NOT_FOUND' }]) {
     const asked = [];
     const fetch = async (request) => {
         const url = new URL(request.url);
@@ -52,7 +52,7 @@ function api(answers) {
         asked.push({
             call: `${request.method} ${url.pathname}${url.search}`, body: text === '' ? undefined : JSON.parse(text),
         });
-        const [status, body] = answers[`${request.method} ${url.pathname}`] ?? [404, { rc: 'NOT_FOUND' }];
+        const [status, body] = answers[`${request.method} ${url.pathname}`] ?? otherwise;
         return new Response(JSON.stringify(body), { status: status, headers: { 'content-type': 'application/json' } });
     };
     const client = new InternetData({ apiKey: 'k', retries: 0, fetch: fetch });
@@ -100,7 +100,7 @@ test('each says by its hints whether it changes anything, and by its words that 
     for (const name of ['save_delivery', 'control_delivery', 'delete_delivery', 'delivery_secret']) {
         assert.match(tools.get(name).tool.description, /changes the organization's account.*\byes\b/s, name);
     }
-    for (const name of ['save_delivery', 'delete_delivery', 'delivery_secret']) {
+    for (const name of ['save_delivery', 'control_delivery', 'delete_delivery', 'delivery_secret']) {
         assert.equal(tools.get(name).tool.annotations.destructiveHint, true, name);
     }
     for (const name of ['save_delivery', 'delivery_secret']) {
@@ -195,6 +195,30 @@ test('a test that did not pass is an answer that names the step', async () => {
     assert.deepEqual(await call('test_delivery', { id: ID }), failed);
 });
 
+// The API may take 90 seconds, and a client gives a silent call one minute.
+test('a long test tells a caller that asked for progress that it goes on', async (t) => {
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    let answer;
+    const client = { delivery: { test: () => new Promise((resolve) => {
+        answer = resolve;
+    }) } };
+    const def = createTools({ client: client, deliveries: true }).find((d) => d.tool.name === 'test_delivery');
+    const told = [];
+    const running = def.handler({ id: ID }, { params: {}, ctx: { mcpReq: {
+        _meta: { progressToken: 7 }, notify: async (n) => {
+            told.push(n);
+        },
+    } } });
+    t.mock.timers.tick(20_000);
+    answer({ ok: true, steps: [] });
+    assert.deepEqual((await running).structuredContent, { ok: true, steps: [] });
+    t.mock.timers.tick(20_000);
+    assert.deepEqual(told.map((n) => [n.method, n.params]), [
+        ['notifications/progress', { progressToken: 7, progress: 1 }],
+        ['notifications/progress', { progressToken: 7, progress: 2 }],
+    ]);
+});
+
 test('control_delivery makes the call its action names', async () => {
     const at = `${BASE}/destinations/${ID}`;
     const { call, asked } = api({
@@ -265,9 +289,20 @@ test('a change whose answer never came is not offered for a retry, and a read is
     const down = api({
         [`POST ${BASE}/destinations`]: [502, {}], [`GET ${BASE}/destinations`]: [502, {}],
     });
+    const failing = api({}, [502, {}]);
     const { error: change } = await down.call('save_delivery', { kind: 'gcs', name: 'x' });
     assert.deepEqual([change.kind, change.retryable], ['server_error', false]);
     assert.match(change.message, /list_deliveries/);
+    for (const [name, args, where] of [
+        ['control_delivery', { id: ID, action: 'resend_event', msg_id: 'msg_1' }, /delivery_history.*webhook_events/],
+        ['test_delivery', { id: ID }, /delivery_history/],
+        ['delivery_secret', { id: ID, rotate: true }, /without `rotate`/],
+    ]) {
+        const { error } = await failing.call(name, args);
+        assert.equal(error.retryable, false, name);
+        assert.match(error.message, where, name);
+    }
+    assert.equal((await failing.call('delivery_secret', { id: ID })).error.retryable, true, 'it only reads');
     const { error: read } = await down.call('list_deliveries');
     assert.deepEqual([read.kind, read.retryable], ['server_error', true]);
 });

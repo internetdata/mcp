@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
 import type { InternetData } from '@internetdata/internetdata';
-import type { Tool } from '@modelcontextprotocol/server';
+import type { CallToolResult, Tool } from '@modelcontextprotocol/server';
 
 import type { ClientError } from './results.js';
 import type { ObjectSchema } from './schema.gen.js';
-import type { ToolDef } from './tools.js';
+import type { ToolCall, ToolDef } from './tools.js';
 
 import { asClientError, FORMATS, jsonSchema, objectSchema, ok, toolError, WELL_FORMED } from './results.js';
 import {
@@ -240,7 +240,8 @@ export function deliveryTools(client: InternetData): ToolDef[] {
                     + 'storage and removed, or a webhook is sent a `database.test` event. Do the `setup` first. It '
                     + 'can take 90 seconds. `ok` says whether it passed, and `steps` which one failed and why. An '
                     + 'organization has a limited number of tests an hour, so fix what a step names before you test '
-                    + 'again. A new cloud grant can take a minute to count.',
+                    + 'again. A new cloud grant can take a minute to count. Should the call be cut off, '
+                    + '`delivery_history` has how the test went.',
                 inputSchema: jsonSchema(TEST_INPUT),
                 outputSchema: DELIVERY_TEST_SCHEMA as Tool['outputSchema'],
                 annotations: {
@@ -250,9 +251,10 @@ export function deliveryTools(client: InternetData): ToolDef[] {
                     openWorldHint: true,
                 },
             },
-            handler: async (args) => {
+            handler: async (args, call) => {
                 const { id } = TEST_INPUT.parse(args);
-                return ok(asDeclared(await delivery.test(id), DELIVERY_TEST_SCHEMA) as Record<string, unknown>);
+                const tested = await stillRunning(call, delivery.test(id));
+                return ok(asDeclared(tested, DELIVERY_TEST_SCHEMA) as Record<string, unknown>);
             },
         },
         {
@@ -271,7 +273,8 @@ export function deliveryTools(client: InternetData): ToolDef[] {
                 }, ['action']),
                 annotations: {
                     readOnlyHint: false,
-                    destructiveHint: false,
+                    // A pause stops the deliveries, and a build sent replaces the file before it.
+                    destructiveHint: true,
                     idempotentHint: false,
                     openWorldHint: true,
                 },
@@ -369,29 +372,62 @@ const REFUSALS: Readonly<Record<string, string>> = {
         + '`retry_after_seconds` before you try again.',
 };
 
+// Where to see whether a change was made, for one whose answer was lost.
+const MADE: Readonly<Record<string, string>> = {
+    save_delivery: 'read `list_deliveries`',
+    test_delivery: 'read `delivery_history`, which has every test',
+    control_delivery: 'read the destination\'s `state` in `list_deliveries`, and what was sent in `delivery_history`, '
+        + 'with `webhook_events` for an event,',
+    delete_delivery: 'read `list_deliveries`',
+    delivery_secret: 'call this without `rotate`, which answers the secret now in force. Do that',
+};
+
 /** A delivery tool's failures in words a model can act on. */
 function explaining({ tool, handler }: ToolDef): ToolDef['handler'] {
-    return async (args, call) => {
+    return async (args, call): Promise<CallToolResult> => {
         try {
             return await handler(args, call);
         } catch (err) {
             const known = asClientError(err);
-            return toolError(known === undefined ? err : explained(known, tool.annotations?.readOnlyHint === true));
+            const changes = tool.name !== 'delivery_secret' || args['rotate'] === true;
+            return toolError(known === undefined ? err : explained(known, changes ? MADE[tool.name] : undefined));
         }
     };
 }
 
-function explained(err: ClientError, reads: boolean): ClientError {
+// An MCP client gives up on a call after a minute of silence unless it is told that the work goes on.
+const PROGRESS_MS = 10_000;
+
+async function stillRunning<T>(call: ToolCall | undefined, work: Promise<T>): Promise<T> {
+    const { notify, _meta: meta } = call?.ctx.mcpReq ?? {};
+    const token = meta?.progressToken;
+    if (notify === undefined || token === undefined) {
+        return await work;
+    }
+    let told = 0;
+    const telling = setInterval(() => {
+        told += 1;
+        // A caller that has gone hears nothing, and the test runs to its end all the same.
+        notify({ method: 'notifications/progress', params: { progressToken: token, progress: told } }).catch(() => {});
+    }, PROGRESS_MS);
+    try {
+        return await work;
+    } finally {
+        clearInterval(telling);
+    }
+}
+
+function explained(err: ClientError, made: string | undefined): ClientError {
     const { kind, message, status, retryable, retryAfterSeconds, errors, limit } = err;
     const said = {
         name: 'InternetDataError', kind: kind, message: message, status: status, retryable: retryable,
         retryAfterSeconds: retryAfterSeconds, errors: errors, limit: limit,
     };
     // One that was cut off may have been carried out, and sent again it would be done twice.
-    if (!reads && retryable === true && kind !== 'rate_limited') {
+    if (made !== undefined && retryable === true && kind !== 'rate_limited') {
         return {
             ...said, retryable: false,
-            message: `${message}. It may have gone through all the same: read \`list_deliveries\` before you try again.`,
+            message: `${message}. It may have gone through all the same: ${made} before you try again.`,
         };
     }
     const means = Object.hasOwn(REFUSALS, message) ? REFUSALS[message] : undefined;
