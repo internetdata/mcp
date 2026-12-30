@@ -6,7 +6,7 @@ import type { SkillCatalog } from '@modelcontextprotocol/server/ext/skills';
 import type { JSONObject } from '@modelcontextprotocol/server';
 import type { ToolDef } from './tools.js';
 
-import { INSTRUCTIONS } from './instructions.js';
+import { DELIVERY_INSTRUCTIONS, INSTRUCTIONS } from './instructions.js';
 import { registerTools } from './tools.js';
 
 const VERSION = (JSON.parse(read('../package.json').toString()) as { version: string }).version;
@@ -37,9 +37,10 @@ export interface ServerParts {
  * the ones the API's spec declares.
  */
 export function createServer({ tools, skills, extensions }: ServerParts): McpServer {
+    const delivers = tools.some((d) => d.tool.name === 'save_delivery');
     const server = new McpServer(INFO, {
         capabilities: { tools: {}, ...(extensions !== undefined && { extensions: extensions }) },
-        instructions: INSTRUCTIONS,
+        instructions: delivers ? `${INSTRUCTIONS}\n\n${DELIVERY_INSTRUCTIONS}` : INSTRUCTIONS,
         extensions: [skills],
     });
     registerTools(server.server, tools);

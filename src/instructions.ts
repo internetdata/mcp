@@ -11,3 +11,8 @@ export const INSTRUCTIONS = 'InternetData answers what is behind an IP address, 
     + 'and says what was not checked. Answers to lists are short, and `detail: "full"` gives the whole of a few. '
     + 'The database tools describe the downloadable databases and what the organization licenses; no tool '
     + 'downloads one.';
+
+/** Said after the rest where the delivery tools are offered, which is not every transport. */
+export const DELIVERY_INSTRUCTIONS = 'To have each new build sent to the person\'s own storage or a webhook, start at '
+    + '`save_delivery`, whose answer names the next step. It and the tools after it change the organization\'s account: '
+    + 'say what each will do, and get a yes, before you call it.';

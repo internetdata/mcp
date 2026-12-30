@@ -904,7 +904,9 @@ for (const [era, versionNegotiation] of [
         }));
         try {
             const { tools } = await client.listTools();
-            assert.deepEqual(tools.map((t) => t.name), TOOL_NAMES);
+            // What it adds is the delivery tools, whose own tests are in delivery.test.mjs.
+            assert.deepEqual(tools.map((t) => t.name).slice(0, TOOL_NAMES.length), TOOL_NAMES);
+            assert.equal(tools[TOOL_NAMES.length].name, 'list_deliveries');
         } finally {
             await client.close();
         }

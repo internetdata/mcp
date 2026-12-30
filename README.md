@@ -5,7 +5,7 @@
 
 The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [InternetData](https://internetdata.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) API.
 
-It gives an AI agent eleven read-only tools. Six look up an IP address, an AS or a domain, one at a time or a whole list, in every database we publish: where an address is and who uses it, whether it is a VPN, a residential, datacenter, ISP, mobile or public proxy, a Tor node, a privacy relay, a hosting provider or a CDN, anycast, carrier, satellite or reserved space; whether its network serves a place, such as an airport, a hotel or a campus, and which; whether a crawler or other bot uses it, and whose; and whether an SSH, mail, web, open DNS resolver or BitTorrent service answered on it. The rest cover your key's plan, the database catalog and your organization's license for each, what a database holds, its digests and your download history. The server we host [checks a whole file too](#on-the-server-we-host).
+It gives an AI agent eleven read-only tools, and seven more that [have each new build of a database sent to your own storage](#having-each-new-build-sent-to-you) where it runs on your machine. Six look up an IP address, an AS or a domain, one at a time or a whole list, in every database we publish: where an address is and who uses it, whether it is a VPN, a residential, datacenter, ISP, mobile or public proxy, a Tor node, a privacy relay, a hosting provider or a CDN, anycast, carrier, satellite or reserved space; whether its network serves a place, such as an airport, a hotel or a campus, and which; whether a crawler or other bot uses it, and whose; and whether an SSH, mail, web, open DNS resolver or BitTorrent service answered on it. The others that read cover your key's plan, the database catalog and your organization's license for each, what a database holds, its digests and your download history. The server we host [checks a whole file too](#on-the-server-we-host).
 
 ## Getting Started
 
@@ -76,7 +76,7 @@ A free key answers the basics on its organization's quota: an address's country-
 |---|---|
 | `lookup_ip` | What every database says about one address. Pass the `User-Agent` a client at that address sent as `user_agent`, and the answer's `user_agent` says whether the address bears it out, which tells a real crawler from one forging its agent. An answer without it did not check the agent. |
 | `lookup_ips` | A whole list of addresses in one call, [answered short](#reading-a-list): how many are flagged and what they are, what the flagged ones share and a row for each address. `detail: "rows"` gives a row for every address of a list past 250, and `detail: "full"` each address's whole result. A long list is batched for you. `user_agents` takes one `User-Agent` per address, keyed as in `ips`, and checks each as `lookup_ip` does. Needs a key on a paid plan; with a key on the free plan, a list of up to 10 addresses is looked up one address at a time instead. |
-| `lookup_asn` | What we know about one AS, by its number: its registration, its prefixes, RPKI status and Whois record, its rank and Tier 1 flag, its upstreams, peers and downstreams, and the domains it hosts. |
+| `lookup_asn` | What we know about one AS, by its number: its registration, its prefixes, RPKI status and Whois record, its rank and Tier 1 flag, its upstreams, peers and downstreams, and the domains it hosts. The prefixes and each list of neighbors stop at 100, and `truncated` gives the whole length. |
 | `lookup_asns` | Up to 100 ASNs in one call, a row each: who runs it, its country, the kind of network, how many addresses and prefixes it announces, and its rank. |
 | `lookup_domain` | What we know about one domain: whether it is registered, which DNS record types it has, the records themselves, the network announcing each address, the other domains on its first IPv4 address, the domains naming it as their nameserver or mail server, the company behind it, its organization's IP ranges, whether it is disposable, what its home page says and links to, and the domains redirecting or linking to it. A list stops at 25 entries, and `truncated` gives its whole length. |
 | `lookup_domains` | Up to 100 domains in one call, a row each: whether it is registered, takes mail or is disposable, the company behind it, the network it is on and how many domains share its address. |
@@ -86,11 +86,27 @@ A free key answers the basics on its organization's quota: an address's country-
 | `database_checksum` | The published digests for one database file. |
 | `list_downloads` | Your organization's recent download attempts, refusals included. |
 
-Every tool is read-only. Answers come from our databases' latest builds: no lookup sends a DNS query, or opens a connection to the address or the domain. Each address, AS or domain counts as one lookup, however it was asked for.
+Every tool above is read-only. Answers come from our databases' latest builds: no lookup sends a DNS query, or opens a connection to the address or the domain. Each address, AS or domain counts as one lookup, however it was asked for.
 
 **There is deliberately no `my_ip` tool, although every client library has one.** Over a hosted transport the address our edge observes belongs to whatever proxied the call - Claude's infrastructure, not the person asking - so the tool would answer confidently and wrongly for the only reading anyone would put on it. `my_entitlement` has no such problem and is the same answer from any transport, because it describes the credential rather than the connection.
 
 Usage counts against your organization's quota, from `window_start` to `window_end`: the same number a lookup is gated on. `hard_limit` is where answers stop (on the free plan, the quota), and a null one means they never do, the normal state of a paid plan with no overage cap; it is not a limit of zero.
+
+### Having each new build sent to you
+
+Run from npm, the server also sets up database deliveries: Amazon S3, S3-compatible storage, Google Cloud Storage, Azure Blob, SFTP or FTPS that each new build is written to, or a webhook told of it. They need a key with the **Manage database delivery** permission, which you tick on the key in the [console](https://app.internetdata.io/api/keys?utm_source=readme&utm_medium=referral&utm_campaign=mcp).
+
+| Tool | What it does | Changes your account |
+|---|---|---|
+| `list_deliveries` | Your destinations: where each one is, its state, databases, last success and last error. With an `id`, what your storage's side needs too, such as an AWS role's policies or the Google account to grant. | No |
+| `delivery_history` | What was sent in the last 90 days and what failed, and the events a webhook got with what your endpoint answered. | No |
+| `save_delivery` | Adds a destination or changes one. A new one is a draft that receives nothing. | Yes |
+| `test_delivery` | Writes a small file to your storage and removes it, or sends your webhook a test event, and says which step failed. | No |
+| `control_delivery` | Activates a tested destination, pauses or resumes one, or sends files now. | Yes |
+| `delete_delivery` | Deletes a destination. Files already delivered stay. | Yes |
+| `delivery_secret` | A webhook's signing secret, or a new one in its place. | When it replaces it |
+
+Each one that changes something tells your assistant to say what it will do and get your yes, and your MCP client can ask as well. A storage credential you give the assistant, and a webhook's signing secret it reads, stay in your conversation with it. Amazon S3 by role, Google Cloud Storage and SFTP by key need no credential from you. The server we host doesn't offer these tools yet.
 
 ### On the server we host
 
@@ -98,14 +114,14 @@ Usage counts against your organization's quota, from `window_start` to `window_e
 
 | Tool | What it answers |
 |---|---|
-| `check_file` | A sign-up export, an access log or a plain list, handed over as a file: the same file comes back as a CSV with our columns after your own, beside the short answer a list gets. Takes up to 10 MB, 100,000 rows and 10,000 different addresses. We delete the file once it is read, and the result within two days. |
+| `check_file` | A sign-up export, an access log or a plain list, handed over as a file: the same file comes back as a CSV with our columns after your own, beside the short answer a list gets. Takes up to 10 MB, 100,000 rows and 10,000 different addresses, or 1 MB where the app passes the file's text rather than the file. With a key on the free plan, the 10 addresses in the most rows are checked. We delete the file once it is read, and the result within two days. |
 | `lookup_provider` | How big a VPN or relay service is and where: its addresses, countries, cities and networks, and how the count moved in four weeks. |
 
 Claude and ChatGPT also draw a checked list in the chat, which you can open, filter by kind and save.
 
 ## Skills
 
-Seven come with the server, for an assistant that takes skills over MCP: checking addresses, reviewing an export or a log, looking into a domain or an AS, the database files, analyzing a database, and two that work on your code, adding InternetData to an app and screening its sign-ups. They are the ones in [`skills/`](skills).
+Seven come with the server, for an assistant that takes skills over MCP: checking addresses, reviewing an export or a log, looking into a domain or an AS, the database files and having new builds sent to you, analyzing a database, and two that work on your code, adding InternetData to an app and screening its sign-ups. They are the ones in [`skills/`](skills).
 
 ## Reading a result
 
@@ -144,7 +160,7 @@ An assistant stops reading a long answer, and a hundred whole results are past t
 }
 ```
 
-`counts` has each address once, under its most telling kind, and `counts_overlapping` under every kind it is, such as a VPN on a hosting network. Flagged addresses come first, those of one range together. The rows stop at 250 and the counts never do, and `left_out` says how many rows were cut. `detail: "rows"` lists every one.
+`counts` has each address once, under its most telling kind, so an address on a hosting network that is also a VPN counts as a VPN alone. `counts_overlapping` has it under every kind it is, and says how many are hosting in all. Flagged addresses come first, those of one range together. The rows stop at 250 and the counts never do, and `left_out` says how many rows were cut. `detail: "rows"` lists every one.
 
 ## Two spellings of a database ID
 

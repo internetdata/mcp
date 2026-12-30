@@ -1,28 +1,31 @@
 import pLimit from 'p-limit';
 import { z } from 'zod';
 
-import { DATABASE_FORMATS } from '@internetdata/internetdata';
-
 import type { CallToolRequest, CallToolResult, Server, ServerContext, Tool } from '@modelcontextprotocol/server';
-import type { DatabaseFormat, InternetData, Result } from '@internetdata/internetdata';
+import type { InternetData, Result } from '@internetdata/internetdata';
 
 import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
 
 import type { Coverage, LookupKind } from './coverage.js';
 import type { Cell, FailedAddress } from './list.js';
+import type { ClientError } from './results.js';
 import type { ObjectSchema } from './schema.gen.js';
 
 import { batchCoverage, COVERAGE_SCHEMA, coverageOf } from './coverage.js';
+import { deliveryTools } from './delivery.js';
 import {
     LIST_ROWS_SHOWN, rowOf, SHORT_LIST_PROPERTIES, SHORT_LIST_REQUIRED, shortList,
 } from './list.js';
+import {
+    asClientError, cappedBasics, FORMATS, inToolNames, jsonSchema, objectSchema, ok, toolError, WELL_FORMED, wireBody,
+} from './results.js';
 import {
     ASN_LOOKUP_RESULT_SCHEMA, DATABASE_METADATA_SCHEMA, DATABASE_SCHEMA, DB_CHECKSUMS_SCHEMA,
     DOMAIN_LOOKUP_RESULT_SCHEMA, DOWNLOAD_SCHEMA, DOWNLOADS_LIMIT, DOWNLOADS_LIMIT_DEFAULT,
     DOWNLOADS_LIMIT_MIN, ENTITLEMENT_SCHEMA, LOOKUP_RESULT_SCHEMA,
 } from './schema.gen.js';
 
-export { DOWNLOADS_LIMIT };
+export { DOWNLOADS_LIMIT, toolError };
 
 export interface ToolContext {
     client: InternetData;
@@ -31,6 +34,11 @@ export interface ToolContext {
      * tool's own answer.
      */
     keepList?: (list: CheckedList, call?: ToolCall) => Promise<Record<string, unknown>>;
+    /**
+     * Offers the delivery tools, which change the organization's account, where the others only read. For a
+     * transport whose caller holds the key itself: one lent a key would hand its rights to whoever borrows it.
+     */
+    deliveries?: boolean;
 }
 
 /** The request a tool was called with, for a transport whose own tools need more of it than the arguments. */
@@ -43,13 +51,6 @@ export interface ToolDef {
     tool: Tool;
     handler: (args: Record<string, unknown>, call?: ToolCall) => Promise<CallToolResult>;
 }
-
-// The formats come from the SDK's own exported vocabulary rather than a literal
-// here. It is typed by the union generated from the spec, so a format this
-// package spells wrong does not compile, and one the API adds arrives with a
-// version bump instead of a silent divergence. The tuple cast is about z.enum
-// wanting a non-empty tuple, not a claim about the wire.
-const FORMATS = z.enum([...DATABASE_FORMATS] as [DatabaseFormat, ...DatabaseFormat[]]);
 
 // Both spellings of a dataset ID, stated wherever one is taken. `list_databases`
 // answers a `base` ID (what a license names) and a `versions[].id`; everything
@@ -68,10 +69,6 @@ const VERSIONED_ID = 'A VERSIONED database ID, from `versions[].id` in `list_dat
 // misspelled optional one (`max` for `limit`) would otherwise be dropped, and
 // the call answered as if it had never been passed.
 const NO_INPUT = z.strictObject({});
-
-// The client SDK refuses such text too, but under its own option's name, which no tool takes.
-const WELL_FORMED = z.string().refine((text) => text.isWellFormed(),
-    'must be well-formed Unicode, with no lone surrogate');
 
 // An agent sent can still come back without a verdict, and a model must not read that
 // absence as one either way. No length cap: the API cuts a long agent rather than refusing it.
@@ -216,14 +213,6 @@ const DOWNLOADS_INPUT = z.strictObject({
         + `the API defaults to ${DOWNLOADS_LIMIT_DEFAULT}.`),
 });
 
-// What a capped lookup tells the model, in place of the answer it would read as whole. The API
-// refuses a spent quota with a 429 instead since 2026-12-04, but the client SDK still raises on an
-// answer whose `cap_reached` is true. It names no figure and no plan.
-const CAPPED_MESSAGE = 'This organization\'s quota is used up, so the API answered with the '
-    + 'basics alone, in `result`. It is not a full answer: a field missing from it was never '
-    + 'checked, and its absence is no negative result. Tell the user, rather than answering from the '
-    + 'basics as if they were the whole answer.';
-
 // A capped address in `lookup_ips`, which carries no basics: they would repeat the result schema
 // inside this tool's output schema, 25 KB of every client's `tools/list`, for one error.
 const CAPPED_ENTRY = 'the organization\'s quota is used, so this address was not answered in full';
@@ -258,7 +247,10 @@ const ENTRY_ERROR_SCHEMA = {
  * the tool answers and what it costs, not how it is implemented.
  */
 export function createTools(ctx: ToolContext): ToolDef[] {
-    const defs: ToolDef[] = [...lookupTools(ctx), accountTool(ctx), ...databaseTools(ctx)];
+    const defs: ToolDef[] = [
+        ...lookupTools(ctx), accountTool(ctx), ...databaseTools(ctx),
+        ...(ctx.deliveries === true ? deliveryTools(ctx.client) : []),
+    ];
 
     // A handler NEVER throws: an upstream 404 or a rejected argument is a result
     // the model can read and correct itself from, while a JSON-RPC protocol error
@@ -563,11 +555,6 @@ function entryMessage(failed: ClientError, single: boolean): string {
     return inToolNames(failed.message);
 }
 
-// The client SDK's messages name its own methods, and a model has only the tools they stand for.
-function inToolNames(message: string): string {
-    return message.replace(/\blookupAsn\b/g, 'lookup_asn').replace(/\blookupDomain\b/g, 'lookup_domain');
-}
-
 /** One address looked up on its own, its failure kept as that address's answer. */
 async function lookupOne(client: InternetData, addr: string, agent: string | undefined): Promise<unknown> {
     try {
@@ -578,16 +565,6 @@ async function lookupOne(client: InternetData, addr: string, agent: string | und
         }
         return err;
     }
-}
-
-/**
- * The answer in the names the API publishes, which is what a model has read the
- * docs in and what this server's `outputSchema` declares. The SDK keeps it as
- * `raw`, a bogon's included: it answers one locally in the shape the API answers
- * one on a paid plan, every flag false and every detail empty.
- */
-function wireBody(answer: { raw: object }): Record<string, unknown> {
-    return answer.raw as Record<string, unknown>;
 }
 
 type Columns = Record<string, (body: Record<string, unknown>) => Cell>;
@@ -968,152 +945,4 @@ function guard(handler: ToolDef['handler']): ToolDef['handler'] {
             return toolError(err);
         }
     };
-}
-
-/**
- * The serialized structured content IS the text block, rather than a prose
- * summary beside it. The coverage note lives inside the structure, so writing
- * it once puts it in front of both a client that reads `structuredContent` and
- * one that only renders `content`.
- *
- * The text keeps the order given, and an assistant cuts a long one and shows the
- * model its start. So what the answer cannot be read without goes ahead of it:
- * `coverage`, the note first, and `truncated`.
- */
-function ok(structured: Record<string, unknown>): CallToolResult {
-    return {
-        content: [{ type: 'text', text: JSON.stringify(structured) }],
-        structuredContent: structured,
-    };
-}
-
-/**
- * An error carries no `structuredContent`, deliberately.
- *
- * A tool that declares an `outputSchema` has every structured result validated
- * against it by the client, and an error is not shaped like a success - so
- * attaching one turns a readable failure into a protocol error the model cannot
- * act on. The text block is what it reads instead.
- */
-// A capped lookup is an error too, so a model tells its user rather than reading the basics as the
-// whole answer, and the text carries those basics as `result`.
-export function toolError(err: unknown): CallToolResult {
-    const known = asClientError(err);
-    const basics = known === undefined ? undefined : cappedBasics(known);
-    const body = { error: errorDetail(err), ...(basics && { result: basics }) };
-    return {
-        content: [{ type: 'text', text: JSON.stringify(body) }],
-        isError: true,
-    };
-}
-
-function errorDetail(err: unknown): Record<string, unknown> {
-    const known = asClientError(err);
-    if (known !== undefined) {
-        const message = cappedBasics(known) === undefined ? inToolNames(known.message) : CAPPED_MESSAGE;
-        return { kind: known.kind, message: message, retryable: known.retryable === true };
-    }
-    const rejected = asZodError(err);
-    if (rejected !== undefined) {
-        // The MODEL's own mistake, and the one failure it can fix unaided - so
-        // it must not arrive as `internal`, which reads as "the server broke"
-        // and invites an identical retry. zod's formatter names the field and
-        // what was expected; the raw `issues` array is JSON a model has to
-        // decode before it can act on it.
-        return {
-            kind: 'invalid_argument',
-            message: rejectionMessage(rejected),
-            retryable: false,
-        };
-    }
-    return { kind: 'internal', message: err instanceof Error ? err.message : String(err) };
-}
-
-// zod reports an array argument one issue per bad element, so listing every issue would
-// turn a megabyte of numbers passed as `ips` into tens of megabytes of error text. The
-// first few say as much.
-const ISSUES_LISTED = 10;
-
-function rejectionMessage(rejected: z.ZodError): string {
-    const listed = z.prettifyError({ issues: rejected.issues.slice(0, ISSUES_LISTED) });
-    const unlisted = rejected.issues.length - ISSUES_LISTED;
-    if (unlisted <= 0) {
-        return listed;
-    }
-    return `${listed}\n... and ${unlisted} more ${unlisted === 1 ? 'issue' : 'issues'}`;
-}
-
-/**
- * Recognizes an `InternetDataError`, or a subclass of it, by SHAPE, not by `instanceof`.
- *
- * This package and whatever mounts it can each end up with their own copy of
- * the `@internetdata/internetdata` module - the hosted service depends on both -
- * and two copies of one class are two identities, so `instanceof` silently
- * returns false and every upstream failure degrades to a generic `internal`. A
- * caller then sees "internal" for what was really `forbidden`, and loses the
- * `retryable` flag that decides whether trying again is worth anything.
- */
-function asClientError(err: unknown): ClientError | undefined {
-    if (err === null || typeof err !== 'object') {
-        return undefined;
-    }
-    const e = err as Partial<ClientError> & { name?: unknown };
-    if (!CLIENT_ERROR_NAMES.has(e.name) || typeof e.kind !== 'string') {
-        return undefined;
-    }
-    return e as ClientError;
-}
-
-// Each subclass names itself: from client SDK 3.1.0 a capped answer raises a
-// `CappedAnswerError`, which a match on the base name alone reads as `internal`.
-const CLIENT_ERROR_NAMES: ReadonlySet<unknown> = new Set(['InternetDataError', 'CappedAnswerError']);
-
-interface ClientError {
-    kind: string;
-    message: string;
-    status?: number;
-    retryable?: boolean;
-    /** The answer a capped lookup raised with: its basics, the API's names under `raw`. */
-    result?: { raw: object };
-}
-
-/** The basics a capped lookup answered, which raised `quota_exceeded` with them as its result. */
-function cappedBasics(err: ClientError): Record<string, unknown> | undefined {
-    if (err.kind !== 'quota_exceeded' || err.result === undefined) {
-        return undefined;
-    }
-    return wireBody(err.result);
-}
-
-/**
- * Recognizes a rejected ARGUMENT by shape, for the same reason `asClientError`
- * does: zod is a peer of two packages here and each may resolve its own copy,
- * so `instanceof z.ZodError` would quietly miss one and report a fixable
- * argument error as an unfixable internal one.
- */
-function asZodError(err: unknown): z.ZodError | undefined {
-    if (err === null || typeof err !== 'object') {
-        return undefined;
-    }
-    const e = err as { name?: unknown; issues?: unknown };
-    if (e.name !== 'ZodError' || !Array.isArray(e.issues)) {
-        return undefined;
-    }
-    return err as z.ZodError;
-}
-
-// One zod declaration yields both the published schema and the runtime parse, so
-// a cap advertised to a client is the same cap the handler enforces.
-function jsonSchema(schema: z.ZodType): Tool['inputSchema'] {
-    const out = z.toJSONSchema(schema, { io: 'input' }) as Record<string, unknown>;
-    delete out['$schema'];
-    return { ...out, type: 'object' } as Tool['inputSchema'];
-}
-
-function objectSchema(properties: Record<string, unknown>, required: string[]): Tool['outputSchema'] {
-    return {
-        type: 'object',
-        properties: properties,
-        required: required,
-    } as Tool['outputSchema'];
 }

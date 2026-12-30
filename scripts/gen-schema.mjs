@@ -61,6 +61,13 @@ if (!Array.isArray(entitlement.properties.plan.properties.tier.enum)) {
 
 const downloadsLimit = queryParam('/api/v2/database/downloads', 'limit');
 
+// What a delivery is asked for and answers. `rc` is an answer's own success marker, which a tool's says by
+// being no error.
+const deliveryRequest = toJsonSchema(spec, spec.components.schemas.DeliveryCreateRequest).properties;
+const deliveryChange = toJsonSchema(spec, spec.components.schemas.DeliveryUpdateRequest).properties;
+const deliveryResult = schema('DeliveryDestinationResult').properties;
+const historyPage = queryParam('/api/v1/iam/delivery/history', 'page_size');
+
 const out = `${banner()}
 
 export const LOOKUP_MEMBERS: readonly string[] = ${list(ip.all)};
@@ -114,6 +121,38 @@ export const DB_CHECKSUMS_SCHEMA: ObjectSchema = ${ts(schema('DbChecksums'))};
 export const DOWNLOAD_SCHEMA: ObjectSchema = ${ts(schema('Download'))};
 
 export const ENTITLEMENT_SCHEMA: ObjectSchema = ${ts(entitlement)};
+
+export const DELIVERY_KINDS = ${tuple(deliveryRequest.kind.enum)};
+
+export const DELIVERY_MODES = ${tuple(deliveryRequest.mode.enum)};
+
+export const DELIVERY_NAME_MAX = ${bound(deliveryRequest, 'name', 'maxLength')};
+
+export const DELIVERY_RETENTION_MIN = ${bound(deliveryRequest, 'retention_days', 'minimum')};
+
+export const DELIVERY_RETENTION_MAX = ${bound(deliveryRequest, 'retention_days', 'maximum')};
+
+/** What the API says of each field a destination is saved with. */
+export const DELIVERY_FIELDS = ${ts(descriptions({ ...deliveryRequest, ...deliveryChange }))} as const;
+
+/** The most attempts, or webhook events, one page of a delivery's history holds. */
+export const DELIVERY_PAGE_MAX = ${numeric(historyPage, 'maximum')};
+
+export const DELIVERY_PAGE_DEFAULT = ${numeric(historyPage, 'default')};
+
+export const DELIVERY_DESTINATION_SCHEMA: ObjectSchema = ${ts(schema('DeliveryDestination'))};
+
+export const DELIVERY_LIMITS_SCHEMA: ObjectSchema = ${ts(schema('DeliveryDestinationList').properties.limits)};
+
+export const DELIVERY_SETUP_SCHEMA: ObjectSchema = ${ts(deliveryResult.setup)};
+
+export const DELIVERY_TEST_SCHEMA: ObjectSchema = ${ts(withoutRc('DeliveryTestResult'))};
+
+export const DELIVERY_NOW_SCHEMA: ObjectSchema = ${ts(withoutRc('DeliveryNowResult'))};
+
+export const DELIVERY_HISTORY_SCHEMA: ObjectSchema = ${ts(withoutRc('DeliveryHistory'))};
+
+export const DELIVERY_EVENTS_SCHEMA: ObjectSchema = ${ts(withoutRc('DeliveryWebhookAttempts'))};
 `;
 
 writeFileSync(resolve(root, 'src/schema.gen.ts'), out);
@@ -180,7 +219,7 @@ function detailMembers(answer, named) {
 // DEFAULT is the copy that misleads soonest: it is stated in prose a model
 // reads, and nothing rejects it once the API moves off it.
 function queryParam(path, name) {
-    const params = spec.paths[path]?.get?.parameters ?? [];
+    const params = (spec.paths[path]?.get?.parameters ?? []).map((q) => toJsonSchema(spec, q));
     const param = params.find((q) => q.name === name && q.in === 'query');
     if (param?.schema === undefined) {
         throw new Error(`spec has no query parameter ?${name} on GET ${path}`);
@@ -287,6 +326,30 @@ function openVocabularies(node) {
         ...open,
         description: open.description === undefined ? said : `${open.description.trimEnd()} ${said}`,
     };
+}
+
+function withoutRc(name) {
+    const { rc, ...properties } = schema(name).properties;
+    if (rc === undefined) {
+        throw new Error(`${name} has no rc to leave out`);
+    }
+    return { ...schema(name), properties: properties, required: schema(name).required.filter((m) => m !== 'rc') };
+}
+
+function bound(properties, name, field) {
+    const value = properties[name]?.[field];
+    if (typeof value !== 'number') {
+        throw new Error(`the spec states no ${field} for a delivery's ${name}`);
+    }
+    return value;
+}
+
+function descriptions(properties) {
+    return Object.fromEntries(Object.entries(properties).map(([name, node]) => [name, node.description.trim()]));
+}
+
+function tuple(values) {
+    return `[${values.map((v) => `'${v}'`).join(', ')}] as const`;
 }
 
 function list(names) {

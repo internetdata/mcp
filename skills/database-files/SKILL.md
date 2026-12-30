@@ -1,6 +1,6 @@
 ---
 name: database-files
-description: Look into the InternetData IP databases - what exists and which ones an organization holds, what is inside one, how big it is, whether a downloaded copy is intact, and why a download failed. Use when someone asks about the downloadable databases, their columns, sample rows, sizes, build dates, formats (CSV or MMDB), checksums, license standing or download history.
+description: Look into the InternetData IP databases - what exists and which ones an organization holds, what is inside one, how big it is, whether a downloaded copy is intact, and why a download failed. Use when someone asks about the downloadable databases, their columns, sample rows, sizes, build dates, formats (CSV or MMDB), checksums, license standing or download history, or asks to have each new build sent to their own storage or a webhook.
 ---
 
 # InternetData databases
@@ -18,3 +18,8 @@ description: Look into the InternetData IP databases - what exists and which one
    ```
 
    or to the client libraries at https://github.com/internetdata, or the API at https://docs.internetdata.io.
+7. To have each new build sent to them instead, to Amazon S3, S3-compatible storage, Google Cloud Storage, Azure Blob, SFTP, FTPS or a webhook, see whether a `save_delivery` tool is offered. If it isn't, that is set up on the Delivery page at https://app.internetdata.io/database/delivery, or with an API key as https://docs.internetdata.io/integrations/delivery-api says. If it is:
+   - Settle with the person which databases (they hold a `licensed` standing), which format, and which place: a bucket, a folder in it. Prefer a way that takes no secret, a role on Amazon S3 or a grant on Google Cloud Storage, since a secret passed to a tool stays in the conversation.
+   - Say what will be added and where the files will go, and get a yes. Then call `save_delivery` once with all of it: `kind`, `name`, `config` and `files`.
+   - Do what `setup` says on their side, with their own `aws`, `gcloud` or `az` if you can run it, or hand it to them whole. Then `test_delivery`, and fix what a failed step names before you test again.
+   - Once it passes, ask before `control_delivery` with `activate`, which starts the files coming. A minute or two later, read `delivery_history` and say what arrived, or what failed and why.

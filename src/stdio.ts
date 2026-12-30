@@ -20,7 +20,7 @@ const version = createRequire(import.meta.url)('../package.json').version as str
 
 async function main(): Promise<void> {
     const client = new InternetData({ ...clientOptions(process.env), fetch: namedFetch() });
-    const tools = createTools({ client: client });
+    const tools = createTools({ client: client, deliveries: true });
     const skills = await packagedSkills();
 
     // The opening exchange picks the protocol era, 2025-11-25's `initialize` or

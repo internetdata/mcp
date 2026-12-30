@@ -57,7 +57,7 @@
         "node": ">=22"
     },
     "dependencies": {
-        "@internetdata/internetdata": "^3.10.1",
+        "@internetdata/internetdata": "^3.11.0",
         "@modelcontextprotocol/server": "^2.5.0",
         "p-limit": "^6.2.0",
         "zod": "^4.1.12"
