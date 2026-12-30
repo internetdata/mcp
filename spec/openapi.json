@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.12.29"
+    "version": "2026.12.29.6"
   },
   "servers": [
     {
@@ -41,6 +41,16 @@
       "name": "Database delivery",
       "description": "Webhooks and storage that receive each new build.",
       "x-displayName": "Database delivery"
+    },
+    {
+      "name": "Usage",
+      "description": "API usage of the organization, and its usage alerts.",
+      "x-displayName": "Usage"
+    },
+    {
+      "name": "Billing",
+      "description": "The plans on sale, and a payment link for each.",
+      "x-displayName": "Billing"
     },
     {
       "name": "Authorization",
@@ -545,7 +555,7 @@
           "API keys"
         ],
         "summary": "Create",
-        "description": "Creates an API key and returns its secret, which no list ever shows:\nkeep it, or reveal it again later.\n\nNeeds the `apikeys.manage` scope.\n",
+        "description": "Creates an API key and returns its secret, which no list ever shows:\nkeep it, or reveal it again later.\n\nNeeds the `apikeys.manage` scope, or an API key with the\n`apikeys.create` scope, which the console grants as Make narrower\nkeys. A key created by another key is limited to it:\n\n- Its scopes are scopes of the calling key. `apikeys.create`,\n  `usage.read`, `alerts.manage` and `delivery.manage` cannot be passed\n  on.\n- Its allowed addresses are within those of the calling key.\n- It expires no later than the calling key.\n\nMembers who manage API keys receive an email for each key created this\nway. Revoking the calling key does not revoke the keys it created.\n\nA new key is accepted within about 30 seconds. Until then it is\nanswered with `401`.\n",
         "security": [
           {
             "BearerAuth": []
@@ -573,7 +583,79 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/AccountInvalid"
+            "$ref": "#/components/responses/AccountCreateInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountExceedsKey"
+          },
+          "409": {
+            "$ref": "#/components/responses/AccountKeyLimit"
+          },
+          "429": {
+            "$ref": "#/components/responses/AccountKeyBusy"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/apikeys/self/rotate": {
+      "post": {
+        "operationId": "accountRotateSelf",
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Rotate self",
+        "description": "Replaces the secret of the API key that makes the request and returns\nthe new one. The previous secret stops working immediately.\n\nNeeds an API key with the `apikeys.create` scope.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The key, with its new secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountCreatedApikey"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/apikeys/self/revoke": {
+      "post": {
+        "operationId": "accountRevokeSelf",
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Revoke self",
+        "description": "Revokes the API key that makes the request. Keys it created are not\nrevoked.\n\nNeeds an API key with the `apikeys.create` scope.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRc"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/AccountUnauthorized"
@@ -933,7 +1015,7 @@
           "Database delivery"
         ],
         "summary": "Test",
-        "description": "Checks the destination end to end. Storage has a small file written, read back and\ndeleted; a webhook receives a `database.test` event. Allow 90 seconds for a server\nthat is slow to answer.\n\nThe status is `200` whether or not the check passed: read `ok`, and `steps` for the\none that failed. API keys and connected apps share 30 tests an hour per\norganization.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
+        "description": "Checks the destination end to end. Storage has a small file written and deleted; a\nwebhook receives a `database.test` event. Allow 90 seconds for a server that is slow\nto answer.\n\nThe status is `200` whether or not the check passed: read `ok`, and `steps` for the\none that failed. API keys and connected apps share 30 tests an hour per\norganization.\n\nNeeds the `delivery.manage` scope. Give it to a key in the console as Manage\ndatabase delivery, which asks for the same permission of you.\n",
         "security": [
           {
             "BearerAuth": []
@@ -1434,6 +1516,345 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/usage": {
+      "get": {
+        "operationId": "usageSeries",
+        "tags": [
+          "Usage"
+        ],
+        "summary": "Series",
+        "description": "Returns the number of requests the organization made in each interval of a period.\nIntervals are hours for a period of up to 14 days, and days for a longer one. The\ndefault period is the last 30 days.\n\nWithout `by`, the counts are the ones the quota and invoices use, and `exact` is\n`true` for a period that starts within the last 90 days. With `by`, the counts come\nfrom the request log, which includes refused requests.\n\nRequires the `usage.read` scope. The console grants it to an API key as See usage.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UsageSinceParam"
+          },
+          {
+            "$ref": "#/components/parameters/UsageUntilParam"
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "description": "Returns one series for each response status or each API key.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "status",
+                "key"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/UsageInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/UsageTooSoon"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/usage/top": {
+      "get": {
+        "operationId": "usageTop",
+        "tags": [
+          "Usage"
+        ],
+        "summary": "Top values",
+        "description": "Returns the most frequent values of one property of the organization's requests, or\nof the addresses it looked up.\n\n| `by` | Counts |\n|---|---|\n| `status`, `key` | Requests, by response status or by API key |\n| `client_ip`, `user_agent` | Requests, by source. The 50 most frequent values, with a null `total` |\n| `dataset` | Address lookups, by the dataset the address is in. One address can count in several |\n| `country`, `asn`, `company_type` | Address lookups, by a property of the address |\n| `kind` | All lookups, by type: address, AS number or domain |\n\nLookups are classified once a day, for the previous UTC day. `through` is the last\nday included.\n\nRequires the `usage.read` scope. The console grants it to an API key as See usage.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UsageSinceParam"
+          },
+          {
+            "$ref": "#/components/parameters/UsageUntilParam"
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": true,
+            "description": "The property to count.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "status",
+                "key",
+                "client_ip",
+                "user_agent",
+                "dataset",
+                "kind",
+                "country",
+                "asn",
+                "company_type"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The values and their counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageRanking"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/UsageInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/UsageTooSoon"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/usage/alerts": {
+      "get": {
+        "operationId": "usageListAlerts",
+        "tags": [
+          "Usage"
+        ],
+        "summary": "List alerts",
+        "description": "Returns the organization's usage alerts. A usage alert emails the members of the\norganization when usage since the quota last reset, which is `window_start` in\n`https://api.internetdata.io/api/v1/entitlement`, reaches a percentage of the quota. Each\nmember can turn the emails off. New organizations have alerts at 70% and 100%.\n\nRequires the `usage.read` scope or the `alerts.manage` scope.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The alerts, and the maximum number of them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageAlertList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "usageCreateAlert",
+        "tags": [
+          "Usage"
+        ],
+        "summary": "Create alert",
+        "description": "Creates a usage alert. A threshold above 100 applies to plans that allow usage beyond\nthe quota.\n\nRequires the `alerts.manage` scope. A member with permission to change organization\nsettings grants it to an API key as Manage usage alerts.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageAlertCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new alert.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageAlertResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/UsageInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/UsageAlertConflict"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/usage/alerts/{id}": {
+      "put": {
+        "operationId": "usageUpdateAlert",
+        "tags": [
+          "Usage"
+        ],
+        "summary": "Update alert",
+        "description": "Updates the name or the threshold of a usage alert. Omitted fields keep their value.\n\nRequires the `alerts.manage` scope. A member with permission to change organization\nsettings grants it to an API key as Manage usage alerts.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UsageAlertIdParam"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageAlertUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated alert.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageAlertResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/UsageInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/UsageAlertNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/UsageAlertConflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "usageDeleteAlert",
+        "tags": [
+          "Usage"
+        ],
+        "summary": "Delete alert",
+        "description": "Deletes a usage alert. A deleted default alert is not created again.\n\nRequires the `alerts.manage` scope. A member with permission to change organization\nsettings grants it to an API key as Manage usage alerts.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UsageAlertIdParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The alert is deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRc"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/UsageAlertNotFound"
+          }
+        }
+      }
+    },
+    "/api/v1/iam/billing/plans": {
+      "get": {
+        "operationId": "billingPlans",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Plans",
+        "description": "Returns the plans on sale with their prices, the plan the organization is on, and a payment\nlink for each price.\n\nA payment link opens the console, where a member with permission to manage billing signs in,\nreviews the charge and pays. It is bound to the organization of the credential. No request to\nthis API makes a payment.\n\nAny active API key can make this request, whatever its scopes. An OAuth token requires the\n`org.read` scope.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current plan and the plans on sale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPlans"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/UsageInvalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountForbidden"
           }
         }
       }
@@ -4112,6 +4533,36 @@
           "example": "20261105.0t53s5"
         }
       },
+      "UsageSinceParam": {
+        "name": "since",
+        "in": "query",
+        "required": false,
+        "description": "Start of the period, inclusive, in RFC 3339 format with an offset.",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "UsageUntilParam": {
+        "name": "until",
+        "in": "query",
+        "required": false,
+        "description": "End of the period, exclusive, in RFC 3339 format with an offset. Defaults to the present.",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "UsageAlertIdParam": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The ID of the alert.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
       "ApikeyIdParam": {
         "name": "id",
         "in": "path",
@@ -4521,6 +4972,176 @@
           }
         }
       },
+      "BillingPlans": {
+        "type": "object",
+        "description": "The current plan of the organization and the plans on sale.",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code of every amount in the response."
+          },
+          "current": {
+            "$ref": "#/components/schemas/BillingOrgPlan"
+          },
+          "scheduled": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingScheduledPlan"
+              }
+            ],
+            "description": "A plan change that takes effect at the end of the paid period, a cancellation included, or `null`."
+          },
+          "blocked_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "The reason no price has a payment link:\n\n- `BILLING`: a member opens Billing in the console first, which shows what to do.\n- `MANAGED`: the plan was set by InternetData or bought through a marketplace.\n\n`null` when prices have links. Other values can be added.\n"
+          },
+          "plans": {
+            "type": "array",
+            "description": "The plans on sale, without the free plan.",
+            "items": {
+              "$ref": "#/components/schemas/BillingPlan"
+            }
+          }
+        },
+        "required": [
+          "rc",
+          "currency",
+          "current",
+          "scheduled",
+          "blocked_by",
+          "plans"
+        ]
+      },
+      "BillingOrgPlan": {
+        "type": "object",
+        "description": "The plan of the organization.",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Permanent identifier of the plan."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the plan."
+          },
+          "interval": {
+            "type": "string",
+            "nullable": true,
+            "description": "Billing interval, `month` or `year`. `null` for a plan without one."
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "interval"
+        ]
+      },
+      "BillingScheduledPlan": {
+        "type": "object",
+        "description": "A scheduled plan change.",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Permanent identifier of the plan."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the plan."
+          },
+          "interval": {
+            "type": "string",
+            "nullable": true,
+            "description": "Billing interval, `month` or `year`. `null` for a plan without one."
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The time the change takes effect."
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "interval",
+          "effective_at"
+        ]
+      },
+      "BillingPlan": {
+        "type": "object",
+        "description": "A plan on sale.",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Permanent identifier of the plan."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the plan."
+          },
+          "tier": {
+            "type": "string",
+            "description": "The field tier, which sets the fields a lookup returns."
+          },
+          "requests_per_month": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The quota, in requests per month."
+          },
+          "overage_cents_per_1000": {
+            "type": "number",
+            "nullable": true,
+            "description": "Price in cents of 1,000 requests beyond the quota, charged only after a member allows them in the console. `null` when the plan has none."
+          },
+          "prices": {
+            "type": "array",
+            "description": "The price at each billing interval.",
+            "items": {
+              "$ref": "#/components/schemas/BillingPrice"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "tier",
+          "requests_per_month",
+          "overage_cents_per_1000",
+          "prices"
+        ]
+      },
+      "BillingPrice": {
+        "type": "object",
+        "description": "A price and its payment link.",
+        "properties": {
+          "interval": {
+            "type": "string",
+            "description": "`month` or `year`."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Price in cents for one interval, before any sales tax."
+          },
+          "payment_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Console page where a member reviews the charge and pays. `null` when there is nothing to buy at this price, as for the current plan."
+          }
+        },
+        "required": [
+          "interval",
+          "amount_cents",
+          "payment_url"
+        ]
+      },
       "AccountRc": {
         "type": "object",
         "properties": {
@@ -4807,7 +5428,20 @@
             "items": {
               "type": "string"
             },
-            "description": "What the new key may do. Omit for a key that carries no named scope, which is the safe default."
+            "description": "What the new key may do: `ip.lookup` for lookups, `db.download` for database downloads. Required when an API key makes the request. For an access token, omit it for a key that carries no named scope, which is the safe default."
+          },
+          "allowed_cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IP addresses and CIDR ranges the key accepts requests from. Defaults to any address, or to the list of the calling key."
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the key expires, in RFC 3339 format with an offset, such as `2027-04-01T00:00:00Z`. Defaults to never, or to the expiry of the calling key."
           }
         },
         "required": [
@@ -4845,6 +5479,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When a new key expires, or null if it does not. Omitted after a rotation."
           }
         },
         "required": [
@@ -5631,6 +6271,358 @@
           "rc"
         ]
       },
+      "Usage": {
+        "type": "object",
+        "description": "Request counts for a period.",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the period, rounded down to an interval."
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the period, rounded up to an interval."
+          },
+          "grain": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day"
+            ],
+            "description": "The length of an interval."
+          },
+          "exact": {
+            "type": "boolean",
+            "description": "Whether the counts are those used for the quota and invoices."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The sum of all series."
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageSeries"
+            },
+            "description": "Request counts for one value."
+          }
+        },
+        "required": [
+          "rc",
+          "since",
+          "until",
+          "grain",
+          "exact",
+          "total",
+          "series"
+        ]
+      },
+      "UsageSeries": {
+        "type": "object",
+        "description": "Request counts for one value.",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The response status or the ID of the API key, or `all` without `by`."
+          },
+          "label": {
+            "type": "string",
+            "description": "The name of the API key. Empty for other series and for deleted keys."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The sum of the series."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsagePoint"
+            },
+            "description": "Intervals in ascending order. Intervals without requests are omitted."
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "total",
+          "points"
+        ]
+      },
+      "UsagePoint": {
+        "type": "object",
+        "description": "The count of one interval.",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the interval."
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number of requests or lookups."
+          }
+        },
+        "required": [
+          "time",
+          "count"
+        ]
+      },
+      "UsageRanking": {
+        "type": "object",
+        "description": "The most frequent values of a property.",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the period, rounded down to an interval."
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the period, rounded up to an interval."
+          },
+          "by": {
+            "type": "string",
+            "description": "The property counted."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "The count across all values. Null when only the most frequent values are recorded."
+          },
+          "through": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last UTC day with classified lookups. Null for other properties, and when no day is classified."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageRankingRow"
+            },
+            "description": "Values in descending order of count."
+          }
+        },
+        "required": [
+          "rc",
+          "since",
+          "until",
+          "by",
+          "total",
+          "through",
+          "rows"
+        ]
+      },
+      "UsageRankingRow": {
+        "type": "object",
+        "description": "A value and its count.",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The value. Empty when it is unknown."
+          },
+          "label": {
+            "type": "string",
+            "description": "A display name for the value: the name of an API key or of an AS. Empty otherwise."
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number of requests or lookups."
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "count"
+        ]
+      },
+      "UsageAlert": {
+        "type": "object",
+        "description": "A usage alert.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID of the alert."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the alert. Empty when it has none."
+          },
+          "label": {
+            "type": "string",
+            "description": "The name shown in the email: `name`, or the threshold when `name` is empty."
+          },
+          "threshold_pct": {
+            "type": "integer",
+            "description": "The threshold, as a percentage of the quota."
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the alert was created."
+          },
+          "updated": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the alert was last updated."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "label",
+          "threshold_pct",
+          "created",
+          "updated"
+        ]
+      },
+      "UsageAlertList": {
+        "type": "object",
+        "description": "The usage alerts of an organization.",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason."
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageAlert"
+            },
+            "description": "The usage alerts of an organization."
+          },
+          "max": {
+            "type": "integer",
+            "description": "The maximum number of alerts."
+          }
+        },
+        "required": [
+          "rc",
+          "alerts",
+          "max"
+        ]
+      },
+      "UsageAlertResult": {
+        "type": "object",
+        "description": "A usage alert.",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason."
+          },
+          "alert": {
+            "$ref": "#/components/schemas/UsageAlert"
+          }
+        },
+        "required": [
+          "rc",
+          "alert"
+        ]
+      },
+      "UsageAlertCreateRequest": {
+        "type": "object",
+        "description": "The usage alert to create.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "A name for the alert."
+          },
+          "threshold_pct": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "The threshold, as a percentage of the quota."
+          }
+        },
+        "required": [
+          "threshold_pct"
+        ]
+      },
+      "UsageAlertUpdateRequest": {
+        "type": "object",
+        "description": "The fields to update.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "The new name. An empty string removes the name."
+          },
+          "threshold_pct": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "The threshold, as a percentage of the quota."
+          }
+        }
+      },
+      "AccountRefusal": {
+        "type": "object",
+        "description": "A refused request.",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The reason the request was refused."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The invalid or excessive fields, each with a code."
+          },
+          "retry_after": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When to repeat the request. Present for `TOO_SOON`."
+          }
+        },
+        "required": [
+          "rc"
+        ]
+      },
+      "UsageRefusal": {
+        "type": "object",
+        "description": "A refused request.",
+        "properties": {
+          "rc": {
+            "type": "string",
+            "description": "The outcome. `SUCCESS` on success; otherwise the reason."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The invalid parameters or fields, each with a code. Present for `INVALID`."
+          },
+          "retry_after": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the next query is accepted. Present for `TOO_SOON`."
+          }
+        },
+        "required": [
+          "rc"
+        ]
+      },
       "OauthMetadata": {
         "type": "object",
         "properties": {
@@ -6350,7 +7342,7 @@
               "medium",
               "low"
             ],
-            "description": "How sure we are that the address is an ISP proxy: `high` where we're sure, `medium`\nwhere it likely is, and `low` where it may be, on evidence too weak to block it on\nalone.\n"
+            "description": "How sure we are that the address is an ISP proxy: `high` where we're sure, `medium`\nwhere it likely is, and `low` where we're less sure than that.\n"
           }
         }
       },
@@ -8269,16 +9261,6 @@
           }
         }
       },
-      "AccountInvalid": {
-        "description": "The request body is missing a required field.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/AccountRc"
-            }
-          }
-        }
-      },
       "DeliveryInvalid": {
         "description": "A field is not valid, and nothing was saved. `errors` lists each one with a code,\nfor example `region:BAD_REGION`. `rc`: `INVALID`.\n",
         "content": {
@@ -8318,6 +9300,86 @@
             }
           }
         }
+      },
+      "AccountCreateInvalid": {
+        "description": "A field is not valid, and no key was created. `errors` lists each one with a code, for\nexample `allowed_scopes:MISSING` or `expires:PAST`. `rc`: `INVALID`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRefusal"
+            }
+          }
+        }
+      },
+      "AccountExceedsKey": {
+        "description": "The credential lacks the scope (`FORBIDDEN`), or the request exceeds the calling key\n(`EXCEEDS_KEY`). `errors` lists what exceeds it: `allowed_scopes:<scope>`,\n`allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRefusal"
+            }
+          }
+        }
+      },
+      "AccountKeyLimit": {
+        "description": "The organization has 50 keys created by other keys, counting active keys and keys\ncreated in the last 24 hours. `rc`: `LIMIT_REACHED`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRefusal"
+            }
+          }
+        }
+      },
+      "AccountKeyBusy": {
+        "description": "Another key of the organization is being created. `retry_after` is when to repeat the\nrequest. `rc`: `TOO_SOON`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRefusal"
+            }
+          }
+        }
+      },
+      "UsageInvalid": {
+        "description": "A parameter or field is not valid, and nothing was saved. `errors` lists each one\nwith a code, for example `since:BAD_VALUE`. `rc`: `INVALID`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UsageRefusal"
+            }
+          }
+        }
+      },
+      "UsageTooSoon": {
+        "description": "The organization has made too many distinct usage queries in the last minute.\n`retry_after` is when the next one is accepted. `rc`: `TOO_SOON`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UsageRefusal"
+            }
+          }
+        }
+      },
+      "UsageAlertNotFound": {
+        "description": "No such alert in this organization. `rc`: `NOT_FOUND`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
+      "UsageAlertConflict": {
+        "description": "The organization has the maximum number of alerts (`LIMIT_REACHED`), or an alert with\nthis threshold (`DUPLICATE_THRESHOLD`).\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UsageRefusal"
+            }
+          }
+        }
       }
     }
   },
@@ -8334,7 +9396,9 @@
         "Account",
         "Organization",
         "API keys",
-        "Database delivery"
+        "Database delivery",
+        "Usage",
+        "Billing"
       ]
     },
     {
