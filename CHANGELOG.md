@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.2.0 - 2026-12-30
+
+### Features
+
+- Set up database deliveries: seven tools, for a key that may manage them ([`b72d52c`](https://github.com/internetdata/mcp/commit/b72d52cc7596a09e6fc0ea074ff90958108672d4))
+
+### Fixes
+
+- Skills: count relays apart, and say that a null hard limit never stops answers ([`de2832f`](https://github.com/internetdata/mcp/commit/de2832f87cfde23ab8e0fcdbea92a931ccc1b134))
+- Re-pin spec 2026.12.29.6 ([`b8118da`](https://github.com/internetdata/mcp/commit/b8118da2f86f2ac7b62d0ec1b59a32b0509ecdff))
+
 ## 5.1.0 - 2026-12-29
 
 ### Features
