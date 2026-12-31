@@ -21,11 +21,16 @@ const BASE_URL = 'https://api-staging.internetdata.io';
 const TOOL_NAMES = [
     'lookup_ip', 'lookup_ips', 'lookup_asn', 'lookup_asns', 'lookup_domain', 'lookup_domains', 'my_entitlement',
     'list_databases', 'database_metadata', 'database_checksum', 'list_downloads', 'list_deliveries', 'delivery_history',
-    'save_delivery', 'test_delivery', 'control_delivery', 'delete_delivery', 'delivery_secret',
+    'save_delivery', 'test_delivery', 'control_delivery', 'delete_delivery', 'delivery_secret', 'usage_series',
+    'usage_top', 'list_usage_alerts', 'save_usage_alert', 'delete_usage_alert', 'create_api_key', 'rotate_api_key',
+    'revoke_api_key', 'list_plans',
 ];
 
 // What each of these changes is the organization's account, or its storage.
-const CHANGES = ['save_delivery', 'test_delivery', 'control_delivery', 'delete_delivery', 'delivery_secret'];
+const CHANGES = [
+    'save_delivery', 'test_delivery', 'control_delivery', 'delete_delivery', 'delivery_secret',
+    'save_usage_alert', 'delete_usage_alert', 'create_api_key', 'rotate_api_key', 'revoke_api_key',
+];
 
 // One of each kind of lookup, the spec's own examples.
 const LOOKUPS = [

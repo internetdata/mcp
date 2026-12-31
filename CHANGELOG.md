@@ -2,6 +2,18 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.3.0 - 2026-12-31
+
+### Features
+
+- Usage, usage alerts, narrower API keys and plans: nine tools, by API key ([`377017a`](https://github.com/internetdata/mcp/commit/377017a09f14b576b186e0bc2351acc8a2b307b8))
+
+### Fixes
+
+- usage_series: bound large multi-series answers, and tighten screen-signups Next.js proxy ([`a94027d`](https://github.com/internetdata/mcp/commit/a94027db84c46f7ed705e9ef3a10ff1c70832abd))
+- Skills and DNS wording: Next.js proxy matcher, CC BY-SA, DNS server, and list caveats ([`e81bef1`](https://github.com/internetdata/mcp/commit/e81bef196947c8dc10ddb0252c5b468fb089991f))
+- Re-pin spec 2026.12.31 ([`c0dd170`](https://github.com/internetdata/mcp/commit/c0dd170798f1a8438dc19f200b904c4c40d95e88))
+
 ## 5.2.0 - 2026-12-30
 
 ### Features
