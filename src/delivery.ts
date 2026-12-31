@@ -3,11 +3,9 @@ import { z } from 'zod';
 import type { InternetData } from '@internetdata/internetdata';
 import type { CallToolResult, Tool } from '@modelcontextprotocol/server';
 
-import type { ClientError } from './results.js';
-import type { ObjectSchema } from './schema.gen.js';
 import type { ToolCall, ToolDef } from './tools.js';
 
-import { asClientError, FORMATS, jsonSchema, objectSchema, ok, toolError, WELL_FORMED } from './results.js';
+import { asDeclared, ASK_FIRST, explainAccount, FORMATS, jsonSchema, objectSchema, ok, WELL_FORMED } from './results.js';
 import {
     DELIVERY_DESTINATION_SCHEMA, DELIVERY_EVENTS_SCHEMA, DELIVERY_FIELDS, DELIVERY_HISTORY_SCHEMA, DELIVERY_KINDS,
     DELIVERY_LIMITS_SCHEMA, DELIVERY_MODES, DELIVERY_NAME_MAX, DELIVERY_NOW_SCHEMA, DELIVERY_PAGE_DEFAULT,
@@ -111,12 +109,14 @@ const SECRET_INPUT = z.strictObject({
         + 'old one for another 24 hours.'),
 });
 
-const ASK_FIRST = 'It changes the organization\'s account, so say what it will do and get a yes first.';
-
 const DESTINATION_ANSWER = objectSchema({
     destination: DELIVERY_DESTINATION_SCHEMA,
     setup: DELIVERY_SETUP_SCHEMA,
-    signing_secret: { type: 'string', description: 'A new webhook\'s, which its endpoint verifies each event with.' },
+    signing_secret: {
+        type: 'string',
+        description: 'A new webhook\'s signing secret. Verify Standard Webhooks headers (`webhook-id`, '
+            + '`webhook-timestamp`, `webhook-signature`) against the raw body with it.',
+    },
 }, ['destination', 'setup']);
 
 export function deliveryTools(client: InternetData): ToolDef[] {
@@ -203,7 +203,9 @@ export function deliveryTools(client: InternetData): ToolDef[] {
                     + 'this tool again, `test` is `test_delivery`, `activate` is `control_delivery`.\n\n'
                     + 'A `secret` or `sas_url` you pass, and a new webhook\'s `signing_secret` in the answer, stay in '
                     + 'this conversation, so say that before you ask for one. Amazon S3 by role, Google Cloud '
-                    + 'Storage and SFTP by key need none.',
+                    + 'Storage and SFTP by key need none. Webhook deliveries carry Standard Webhooks headers '
+                    + '(`webhook-id`, `webhook-timestamp`, `webhook-signature`), verified against the raw body with '
+                    + '`signing_secret`.',
                 inputSchema: jsonSchema(SAVE_INPUT),
                 outputSchema: DESTINATION_ANSWER,
                 annotations: {
@@ -388,9 +390,8 @@ function explaining({ tool, handler }: ToolDef): ToolDef['handler'] {
         try {
             return await handler(args, call);
         } catch (err) {
-            const known = asClientError(err);
             const changes = tool.name !== 'delivery_secret' || args['rotate'] === true;
-            return toolError(known === undefined ? err : explained(known, changes ? MADE[tool.name] : undefined));
+            return explainAccount(err, REFUSALS, changes ? MADE[tool.name] : undefined);
         }
     };
 }
@@ -417,48 +418,6 @@ async function stillRunning<T>(call: ToolCall | undefined, work: Promise<T>): Pr
     }
 }
 
-function explained(err: ClientError, made: string | undefined): ClientError {
-    const { kind, message, status, retryable, retryAfterSeconds, errors, limit } = err;
-    const said = {
-        name: 'InternetDataError', kind: kind, message: message, status: status, retryable: retryable,
-        retryAfterSeconds: retryAfterSeconds, errors: errors, limit: limit,
-    };
-    // One that was cut off may have been carried out, and sent again it would be done twice.
-    if (made !== undefined && retryable === true && kind !== 'rate_limited') {
-        return {
-            ...said, retryable: false,
-            message: `${message}. It may have gone through all the same: ${made} before you try again.`,
-        };
-    }
-    const means = Object.hasOwn(REFUSALS, message) ? REFUSALS[message] : undefined;
-    return means === undefined ? said : { ...said, message: `${message}: ${means}` };
-}
-
 function destinationOf(destination: object): unknown {
     return asDeclared(destination, DELIVERY_DESTINATION_SCHEMA);
-}
-
-/**
- * An answer in the names its schema declares. The client SDK hands an account answer's members over in camelCase,
- * and the keys of an open map, such as `config`, as the API served them.
- */
-function asDeclared(value: unknown, schema: Partial<ObjectSchema>): unknown {
-    if (value === null || typeof value !== 'object') {
-        return value;
-    }
-    if (Array.isArray(value)) {
-        return value.map((entry) => asDeclared(entry, schema['items'] as Partial<ObjectSchema>));
-    }
-    const { properties, additionalProperties: each } = schema;
-    if (properties !== undefined) {
-        const members = value as Record<string, unknown>;
-        return Object.fromEntries(Object.entries(properties).flatMap(([name, member]) => {
-            const held = members[name.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())];
-            return held === undefined ? [] : [[name, asDeclared(held, member)]];
-        }));
-    }
-    if (typeof each !== 'object') {
-        return value;
-    }
-    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, asDeclared(entry, each as object)]));
 }

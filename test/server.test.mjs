@@ -33,7 +33,9 @@ test('a skill names only tools the server has', async () => {
         .map((d) => d.tool.name));
     for (const folder of readdirSync(new URL('../skills/', import.meta.url))) {
         const text = readFileSync(new URL(`../skills/${folder}/SKILL.md`, import.meta.url), 'utf8');
-        const named = [...text.matchAll(/`((?:lookup|list|database|my|check|save|test|control|delete|delivery)_[a-z_]+)`/g)].map((m) => m[1]);
+        const named = [...text.matchAll(
+            /`((?:lookup|list|database|my|check|save|test|control|delete|delivery|usage|create|rotate|revoke)_[a-z_]+)`/g,
+        )].map((m) => m[1]);
         for (const name of named.filter((n) => n !== 'check_file' && !/_v\d+$/.test(n))) {
             assert.ok(tools.has(name) || name === 'database_checksum', `${folder}: ${name}`);
         }

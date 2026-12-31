@@ -11,6 +11,7 @@ import type { Cell, FailedAddress } from './list.js';
 import type { ClientError } from './results.js';
 import type { ObjectSchema } from './schema.gen.js';
 
+import { accountTools } from './account.js';
 import { batchCoverage, COVERAGE_SCHEMA, coverageOf } from './coverage.js';
 import { deliveryTools } from './delivery.js';
 import {
@@ -35,8 +36,8 @@ export interface ToolContext {
      */
     keepList?: (list: CheckedList, call?: ToolCall) => Promise<Record<string, unknown>>;
     /**
-     * Offers the delivery tools, which change the organization's account, where the others only read. For a
-     * transport whose caller holds the key itself: one lent a key would hand its rights to whoever borrows it.
+     * Offers the account tools (database deliveries, usage, usage alerts, narrower API keys and plans), where
+     * the others only read lookup and catalog data. For a transport whose caller holds the key itself.
      */
     deliveries?: boolean;
 }
@@ -249,7 +250,7 @@ const ENTRY_ERROR_SCHEMA = {
 export function createTools(ctx: ToolContext): ToolDef[] {
     const defs: ToolDef[] = [
         ...lookupTools(ctx), accountTool(ctx), ...databaseTools(ctx),
-        ...(ctx.deliveries === true ? deliveryTools(ctx.client) : []),
+        ...(ctx.deliveries === true ? [...deliveryTools(ctx.client), ...accountTools(ctx.client)] : []),
     ];
 
     // A handler NEVER throws: an upstream 404 or a rejected argument is a result

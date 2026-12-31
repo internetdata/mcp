@@ -5,6 +5,8 @@ import { DATABASE_FORMATS } from '@internetdata/internetdata';
 import type { DatabaseFormat } from '@internetdata/internetdata';
 import type { CallToolResult, Tool } from '@modelcontextprotocol/server';
 
+import type { ObjectSchema } from './schema.gen.js';
+
 // What every tool's schemas and answers are made with, a refusal's included.
 
 // The formats come from the SDK's own exported vocabulary rather than a literal
@@ -199,4 +201,59 @@ export function inToolNames(message: string): string {
  */
 export function wireBody(answer: { raw: object }): Record<string, unknown> {
     return answer.raw as Record<string, unknown>;
+}
+
+/** Shared confirmation sentence for every tool that mutates the organization's account. */
+export const ASK_FIRST = 'It changes the organization\'s account, so say what it will do and get a yes first.';
+
+/**
+ * Turns an account tool's error into words a model can act on. A mutating call whose answer was lost is never
+ * offered for a retry, since the server may already have applied it, and tells the model where to check instead.
+ */
+export function explainAccount(
+    err: unknown, refusals: Readonly<Record<string, string>>, made?: string,
+): CallToolResult {
+    const known = asClientError(err);
+    if (known === undefined) {
+        return toolError(err);
+    }
+    const { kind, message, status, retryable, retryAfterSeconds, errors, limit } = known;
+    const said: ClientError & { name: string } = {
+        name: 'InternetDataError', kind: kind, message: message, status: status, retryable: retryable,
+        retryAfterSeconds: retryAfterSeconds, errors: errors, limit: limit,
+    };
+    if (made !== undefined && retryable === true && kind !== 'rate_limited') {
+        return toolError({
+            ...said,
+            retryable: false,
+            message: `${message}. It may have gone through all the same: ${made} before you try again.`,
+        });
+    }
+    const means = Object.hasOwn(refusals, message) ? refusals[message] : undefined;
+    return toolError(means === undefined ? said : { ...said, message: `${message}: ${means}` });
+}
+
+/**
+ * An answer in the names its schema declares. The client SDK hands an account answer's members over in camelCase,
+ * and the keys of an open map, such as `config`, as the API served them.
+ */
+export function asDeclared(value: unknown, schema: Partial<ObjectSchema>): unknown {
+    if (value === null || typeof value !== 'object') {
+        return value;
+    }
+    if (Array.isArray(value)) {
+        return value.map((entry) => asDeclared(entry, schema['items'] as Partial<ObjectSchema>));
+    }
+    const { properties, additionalProperties: each } = schema;
+    if (properties !== undefined) {
+        const members = value as Record<string, unknown>;
+        return Object.fromEntries(Object.entries(properties).flatMap(([name, member]) => {
+            const held = members[name.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())];
+            return held === undefined ? [] : [[name, asDeclared(held, member)]];
+        }));
+    }
+    if (typeof each !== 'object') {
+        return value;
+    }
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, asDeclared(entry, each as object)]));
 }

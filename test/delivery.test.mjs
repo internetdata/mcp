@@ -81,7 +81,10 @@ test('the delivery tools are offered only where a transport asks for them', () =
     const client = new InternetData({ apiKey: 'k' });
     const without = createTools({ client: client }).map((d) => d.tool.name);
     const added = createTools({ client: client, deliveries: true }).map((d) => d.tool.name);
-    assert.deepEqual(added, [...without, ...NAMES]);
+    for (const name of NAMES) {
+        assert.equal(without.includes(name), false, name);
+        assert.equal(added.includes(name), true, name);
+    }
 });
 
 test('each says by its hints whether it changes anything, and by its words that a change is asked for first', () => {

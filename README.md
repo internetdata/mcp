@@ -5,7 +5,7 @@
 
 The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [InternetData](https://internetdata.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) API.
 
-It gives an AI agent eleven read-only tools, and seven more that [have each new build of a database sent to your own storage](#having-each-new-build-sent-to-you) where it runs on your machine. Six look up an IP address, an AS or a domain, one at a time or a whole list, in every database we publish: where an address is and who uses it, whether it is a VPN, a residential, datacenter, ISP, mobile or public proxy, a Tor node, a privacy relay, a hosting provider or a CDN, anycast, carrier, satellite or reserved space; whether its network serves a place, such as an airport, a hotel or a campus, and which; whether a crawler or other bot uses it, and whose; and whether an SSH, mail, web, DNS server or BitTorrent service answered on it. The others that read cover your key's plan, the database catalog and your organization's license for each, what a database holds, its digests and your download history. The server we host [checks a whole file too](#on-the-server-we-host).
+It gives an AI agent eleven read-only tools, and sixteen more for [database deliveries](#having-each-new-build-sent-to-you) and [usage, usage alerts, API keys and plans](#usage-alerts-api-keys-and-plans) where it runs on your machine. Six look up an IP address, an AS or a domain, one at a time or a whole list, in every database we publish: where an address is and who uses it, whether it is a VPN, a residential, datacenter, ISP, mobile or public proxy, a Tor node, a privacy relay, a hosting provider or a CDN, anycast, carrier, satellite or reserved space; whether its network serves a place, such as an airport, a hotel or a campus, and which; whether a crawler or other bot uses it, and whose; and whether an SSH, mail, web, DNS server or BitTorrent service answered on it. The others that read cover your key's plan, the database catalog and your organization's license for each, what a database holds, its digests and your download history. The server we host [checks a whole file too](#on-the-server-we-host).
 
 ## Getting Started
 
@@ -107,6 +107,24 @@ Run from npm, the server also sets up database deliveries: Amazon S3, S3-compati
 | `delivery_secret` | A webhook's signing secret, or a new one in its place. | When it replaces it |
 
 Each one that changes something tells your assistant to say what it will do and get your yes, and your MCP client can ask as well. A storage credential you give the assistant, and a webhook's signing secret it reads, stay in your conversation with it. Amazon S3 by role, Google Cloud Storage and SFTP by key need no credential from you. The server we host doesn't offer these tools yet.
+
+### Usage, alerts, API keys and plans
+
+Run from npm, the server also reads your organization's usage, manages its quota alerts, creates narrower API keys or rotates and revokes the key it runs on, and lists the paid plans with checkout links. Each account permission is off by default and ticked on the key in the [console](https://app.internetdata.io/api/keys?utm_source=readme&utm_medium=referral&utm_campaign=mcp).
+
+| Tool | What it does | Permission | Changes your account |
+|---|---|---|---|
+| `usage_series` | Request counts per hour or day over a period, optionally split by `status` or `key`. | See usage | No |
+| `usage_top` | Most frequent values of a request or lookup property (`status`, `key`, `client_ip`, `user_agent`, `dataset`, `kind`, `country`, `asn`, `company_type`). | See usage | No |
+| `list_usage_alerts` | Your organization's quota usage alerts and maximum count. | See usage or Manage usage alerts | No |
+| `save_usage_alert` | Adds a usage alert or changes an existing one's name or percentage threshold. | Manage usage alerts | Yes |
+| `delete_usage_alert` | Deletes a usage alert. | Manage usage alerts | Yes |
+| `create_api_key` | Creates a new API key no wider than the calling key (subsets of scopes, allowed CIDRs and expiry; account permissions cannot be passed on). | Make narrower keys | Yes |
+| `rotate_api_key` | Replaces the secret of the API key this server is running on. The old key stops working at once. | Make narrower keys | Yes |
+| `revoke_api_key` | Permanently revokes the API key this server is running on. Keys it created are not revoked. | Make narrower keys | Yes |
+| `list_plans` | Lists the paid plans on sale, your current plan and any scheduled change, with a checkout link for each price that a member opens in the console to pay. | Any active key | No |
+
+Each tool that changes something tells your assistant to explain what it will do and ask for your yes first. A newly created or rotated key's secret is returned once and stays in your conversation. After `rotate_api_key`, the key this server started with no longer works, so save the new key in your MCP client config and restart the server right away. The server we host doesn't offer these tools yet.
 
 ### On the server we host
 

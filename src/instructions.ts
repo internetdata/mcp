@@ -13,7 +13,10 @@ export const INSTRUCTIONS = 'InternetData answers what is behind an IP address, 
     + 'The database tools describe the downloadable databases and what the organization licenses; no tool '
     + 'downloads one.';
 
-/** Said after the rest where the delivery tools are offered, which is not every transport. */
-export const DELIVERY_INSTRUCTIONS = 'To have each new build sent to the person\'s own storage or a webhook, start at '
-    + '`save_delivery`, whose answer names the next step. It and the tools after it change the organization\'s account: '
-    + 'say what each will do, and get a yes, before you call it.';
+/** Said after the rest where the account and delivery tools are offered, which is not every transport. */
+export const DELIVERY_INSTRUCTIONS = 'Where the account tools are offered, you can also set up database deliveries '
+    + '(starting at `save_delivery`, whose answer names the next step), inspect usage (`usage_series`, `usage_top`), '
+    + 'manage usage alerts (`list_usage_alerts`, `save_usage_alert`, `delete_usage_alert`), create, rotate or revoke '
+    + 'API keys (`create_api_key`, `rotate_api_key`, `revoke_api_key`), and list plans with payment links '
+    + '(`list_plans`). For any tool that changes the organization\'s account, say what it will do and get a yes '
+    + 'before you call it.';

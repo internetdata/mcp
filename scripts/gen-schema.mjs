@@ -68,6 +68,15 @@ const deliveryChange = toJsonSchema(spec, spec.components.schemas.DeliveryUpdate
 const deliveryResult = schema('DeliveryDestinationResult').properties;
 const historyPage = queryParam('/api/v1/iam/delivery/history', 'page_size');
 
+// Usage, usage alerts, narrower API keys and plans.
+const usageSeriesBy = queryParam('/api/v1/iam/usage', 'by');
+const usageTopBy = queryParam('/api/v1/iam/usage/top', 'by');
+const usageSince = queryParam('/api/v1/iam/usage', 'since');
+const usageUntil = queryParam('/api/v1/iam/usage', 'until');
+const alertCreate = toJsonSchema(spec, spec.components.schemas.UsageAlertCreateRequest).properties;
+const alertUpdate = toJsonSchema(spec, spec.components.schemas.UsageAlertUpdateRequest).properties;
+const apikeyCreate = toJsonSchema(spec, spec.components.schemas.AccountCreateApikeyRequest).properties;
+
 const out = `${banner()}
 
 export const LOOKUP_MEMBERS: readonly string[] = ${list(ip.all)};
@@ -153,6 +162,39 @@ export const DELIVERY_NOW_SCHEMA: ObjectSchema = ${ts(withoutRc('DeliveryNowResu
 export const DELIVERY_HISTORY_SCHEMA: ObjectSchema = ${ts(withoutRc('DeliveryHistory'))};
 
 export const DELIVERY_EVENTS_SCHEMA: ObjectSchema = ${ts(withoutRc('DeliveryWebhookAttempts'))};
+
+export const USAGE_SERIES_BY = ${tuple(usageSeriesBy.schema.enum)};
+
+export const USAGE_TOP_BY = ${tuple(usageTopBy.schema.enum)};
+
+export const USAGE_QUERY_FIELDS = ${ts({
+        since: usageSince.description,
+        until: usageUntil.description,
+        series_by: usageSeriesBy.description,
+        top_by: usageTopBy.description,
+    })} as const;
+
+export const USAGE_SCHEMA: ObjectSchema = ${ts(withoutRc('Usage'))};
+
+export const USAGE_RANKING_SCHEMA: ObjectSchema = ${ts(withoutRc('UsageRanking'))};
+
+export const USAGE_ALERT_NAME_MAX = ${bound(alertCreate, 'name', 'maxLength')};
+
+export const USAGE_ALERT_PCT_MIN = ${bound(alertCreate, 'threshold_pct', 'minimum')};
+
+export const USAGE_ALERT_PCT_MAX = ${bound(alertCreate, 'threshold_pct', 'maximum')};
+
+export const USAGE_ALERT_FIELDS = ${ts(descriptions({ ...alertCreate, ...alertUpdate }))} as const;
+
+export const USAGE_ALERT_SCHEMA: ObjectSchema = ${ts(schema('UsageAlert'))};
+
+export const USAGE_ALERT_LIST_SCHEMA: ObjectSchema = ${ts(withoutRc('UsageAlertList'))};
+
+export const API_KEY_FIELDS = ${ts(descriptions(apikeyCreate))} as const;
+
+export const CREATED_API_KEY_SCHEMA: ObjectSchema = ${ts(withoutRc('AccountCreatedApikey'))};
+
+export const BILLING_PLANS_SCHEMA: ObjectSchema = ${ts(withoutRc('BillingPlans'))};
 `;
 
 writeFileSync(resolve(root, 'src/schema.gen.ts'), out);
@@ -224,7 +266,7 @@ function queryParam(path, name) {
     if (param?.schema === undefined) {
         throw new Error(`spec has no query parameter ?${name} on GET ${path}`);
     }
-    return { path: path, name: name, schema: param.schema };
+    return { path: path, name: name, schema: param.schema, description: (param.description ?? '').trim() };
 }
 
 function numeric(param, field) {
