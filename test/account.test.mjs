@@ -148,6 +148,35 @@ test('usage_series and usage_top send their query parameters and answer in the s
     ]);
 });
 
+test('usage_series caps huge multi-series answers ahead of the series unless detail is full', async () => {
+    const points = Array.from({ length: 100 }, (_, i) => ({
+        time: new Date(Date.UTC(2026, 11, 1, i)).toISOString(), count: i + 1,
+    }));
+    const big = {
+        ...SERIES, grain: 'hour', total: 66_000,
+        series: Array.from({ length: 12 }, (_, i) => ({
+            value: `k${i}`, label: `Key ${i}`, total: (i + 1) * 1000, points: points,
+        })),
+    };
+    const { call } = api({ 'GET /api/v1/iam/usage': [200, { rc: 'SUCCESS', ...big }] });
+    const short = await call('usage_series', { by: 'key' });
+    assert.equal(Object.keys(short)[0], 'truncated', 'truncated goes ahead of the series');
+    assert.deepEqual(
+        [short.truncated.series_shown, short.truncated.series_total, short.truncated.points_shown,
+            short.truncated.points_total],
+        [10, 12, 400, 1200],
+    );
+    assert.equal(short.series.length, 10);
+    assert.equal(short.series[0].value, 'k11', 'highest-total series kept first');
+    assert.equal(short.series[0].points.length, 40);
+    assert.equal(short.series[0].points[0].count, 61, 'keeps the most recent points');
+
+    const full = await call('usage_series', { by: 'key', detail: 'full' });
+    assert.equal(full.truncated, undefined);
+    assert.equal(full.series.length, 12);
+    assert.equal(full.series[0].points.length, 100);
+});
+
 test('usage alerts list, add, update (including clearing name) and delete', async () => {
     const { call, asked } = api({
         'GET /api/v1/iam/usage/alerts': [200, { rc: 'SUCCESS', alerts: [ALERT], max: 10 }],

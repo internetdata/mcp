@@ -20,10 +20,31 @@ const RFC3339 = z.iso.datetime({ offset: true });
 const ALERT_ID = z.guid().describe('The alert\'s `id`, from `list_usage_alerts`.');
 const NON_BLANK = WELL_FORMED.min(1).refine((text) => text.trim().length > 0, 'must not be blank');
 
+const USAGE_POINTS_BUDGET = 400;
+const USAGE_SERIES_SHOWN = 10;
+const USAGE_POINTS_PER_SERIES = 40;
+
+const USAGE_TRUNCATED_SCHEMA = {
+    type: 'object',
+    description: 'Present only when the series or points were cut short to stay within a readable response size.',
+    properties: {
+        series_shown: { type: 'integer' },
+        series_total: { type: 'integer' },
+        points_shown: { type: 'integer' },
+        points_total: { type: 'integer' },
+        note: { type: 'string' },
+    },
+    required: ['series_shown', 'series_total', 'points_shown', 'points_total', 'note'],
+} as const;
+
 const SERIES_INPUT = z.strictObject({
     since: RFC3339.optional().describe(USAGE_QUERY_FIELDS.since),
     until: RFC3339.optional().describe(USAGE_QUERY_FIELDS.until),
     by: z.enum(USAGE_SERIES_BY).optional().describe(USAGE_QUERY_FIELDS.series_by),
+    detail: z.enum(['short', 'full']).default('short').describe(
+        `\`short\` caps large multi-series responses over ${USAGE_POINTS_BUDGET} points to the top `
+        + `${USAGE_SERIES_SHOWN} series by total and the last ${USAGE_POINTS_PER_SERIES} points of each. `
+        + '`full` returns every series and point.'),
 });
 
 const TOP_INPUT = z.strictObject({
@@ -72,9 +93,15 @@ export function accountTools(client: InternetData): ToolDef[] {
                         + 'or day (longer), defaulting to the last 30 days. Without `by`, returns the exact counts '
                         + 'used for the quota and invoices (`exact: true` within the last 90 days). With `by` '
                         + '(`status` or `key`), returns counts from the request log, refused requests included. '
+                        + `Answers over ${USAGE_POINTS_BUDGET} points are trimmed to the top ${USAGE_SERIES_SHOWN} `
+                        + `series by total and the last ${USAGE_POINTS_PER_SERIES} points of each, with `
+                        + '`truncated` ahead of the series, unless `detail: "full"` is passed. '
                         + 'Needs a key with the "See usage" permission (`usage.read`).',
                     inputSchema: jsonSchema(SERIES_INPUT),
-                    outputSchema: USAGE_SCHEMA as Tool['outputSchema'],
+                    outputSchema: objectSchema({
+                        truncated: USAGE_TRUNCATED_SCHEMA,
+                        ...USAGE_SCHEMA.properties,
+                    }, USAGE_SCHEMA.required ?? []),
                     annotations: {
                         readOnlyHint: true,
                         destructiveHint: false,
@@ -83,9 +110,10 @@ export function accountTools(client: InternetData): ToolDef[] {
                     },
                 },
                 handler: async (args) => {
-                    const { since, until, by } = SERIES_INPUT.parse(args);
+                    const { since, until, by, detail } = SERIES_INPUT.parse(args);
                     const result = await usage.series({ since: since, until: until, by: by });
-                    return ok(asDeclared(result, USAGE_SCHEMA) as Record<string, unknown>);
+                    const body = asDeclared(result, USAGE_SCHEMA) as Record<string, unknown>;
+                    return ok(detail === 'full' ? body : boundUsageSeries(body));
                 },
             },
             refusals: USAGE_REFUSALS,
@@ -377,3 +405,39 @@ const KEY_REFUSALS: Readonly<Record<string, string>> = {
 const PLAN_REFUSALS: Readonly<Record<string, string>> = {
     INVALID: 'the request was refused. `errors` says why.',
 };
+
+interface DeclaredSeries {
+    value: string;
+    label: string;
+    total: number;
+    points: unknown[];
+}
+
+function boundUsageSeries(body: Record<string, unknown>): Record<string, unknown> {
+    const series = body['series'] as DeclaredSeries[];
+    const pointsTotal = series.reduce((sum, s) => sum + s.points.length, 0);
+    if (pointsTotal <= USAGE_POINTS_BUDGET && series.length <= USAGE_SERIES_SHOWN) {
+        return body;
+    }
+    const kept = [...series]
+        .sort((a, b) => b.total - a.total)
+        .slice(0, USAGE_SERIES_SHOWN)
+        .map((s) => ({
+            ...s,
+            points: s.points.length > USAGE_POINTS_PER_SERIES ? s.points.slice(-USAGE_POINTS_PER_SERIES) : s.points,
+        }));
+    const pointsShown = kept.reduce((sum, s) => sum + s.points.length, 0);
+    return {
+        truncated: {
+            series_shown: kept.length,
+            series_total: series.length,
+            points_shown: pointsShown,
+            points_total: pointsTotal,
+            note: `Kept the top ${kept.length} of ${series.length} series by total and at most the last `
+                + `${USAGE_POINTS_PER_SERIES} points of each (${pointsShown} of ${pointsTotal} points). Narrow `
+                + '`since`/`until` or pass `detail: "full"` for every series and point.',
+        },
+        ...body,
+        series: kept,
+    };
+}

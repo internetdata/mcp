@@ -114,7 +114,7 @@ Run from npm, the server also reads your organization's usage, manages its quota
 
 | Tool | What it does | Permission | Changes your account |
 |---|---|---|---|
-| `usage_series` | Request counts per hour or day over a period, optionally split by `status` or `key`. | See usage | No |
+| `usage_series` | Request counts per hour or day over a period, optionally split by `status` or `key`. Large multi-series answers are trimmed to the top 10 series and last 40 points each unless `detail: "full"` is passed. | See usage | No |
 | `usage_top` | Most frequent values of a request or lookup property (`status`, `key`, `client_ip`, `user_agent`, `dataset`, `kind`, `country`, `asn`, `company_type`). | See usage | No |
 | `list_usage_alerts` | Your organization's quota usage alerts and maximum count. | See usage or Manage usage alerts | No |
 | `save_usage_alert` | Adds a usage alert or changes an existing one's name or percentage threshold. | Manage usage alerts | Yes |
