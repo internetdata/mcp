@@ -16,11 +16,14 @@ Check the address only where an account is created, never on every page, and let
 
 ## Next.js
 
-`npm install internetdata-next`, then run the proxy over every app route so it strips any forged `x-internetdata` header before a server action or Route Handler reads it (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and skip lookups on routes that don't handle sign-ups:
+`npm install internetdata-next`, then run the proxy on every page, with a lookup for the sign-up's own `POST` alone (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and refuse in the server action:
 
 ```ts
 // proxy.ts
 import { createProxy, xffIpSelector } from 'internetdata-next';
+
+// Every page with the sign-up form on it: this takes `/signup`, `/signup/` and `/en/signup`.
+const signUpPages = /\/signup\/?$/;
 
 export const proxy = createProxy({
     apiKey: process.env.INTERNETDATA_API_KEY,
@@ -28,12 +31,11 @@ export const proxy = createProxy({
     // $proxy_add_x_forwarded_for). The left-most is whatever the caller sent. On Cloudflare:
     // headerIpSelector('CF-Connecting-IP').
     ipSelector: xffIpSelector({ depth: 1 }),
-    // Look up sign-up POSTs alone (every skipped request still has any visitor-sent x-internetdata header stripped).
-    // Include every path that can run the sign-up action, such as `/api/signup` or localized sign-up routes.
-    skip: (request) => request.method !== 'POST' || !request.nextUrl.pathname.endsWith('/signup'),
+    // The form posts to its page, so a page view and every other POST cost no lookup.
+    skip: (request) => request.method !== 'POST' || !signUpPages.test(request.nextUrl.pathname),
 });
-// Anchor exact file exclusions so a dynamic route such as `/favicon.ico/signup` cannot bypass the proxy.
-export const config = { matcher: ['/((?!_next/static/|_next/image$|favicon\\.ico$).*)'] };
+// Every page, since the proxy is what takes off an x-internetdata header that the visitor wrote.
+export const config = { matcher: ['/((?!_next/static/|_next/image$).*)'] };
 ```
 
 ```ts
@@ -42,15 +44,19 @@ import { headers } from 'next/headers';
 import { readLookup } from 'internetdata-next';
 
 const lookup = readLookup(await headers());
-if (lookup?.error) console.warn('internetdata unavailable:', lookup.error);
+// A failed lookup still leaves one here, with its error. None at all means the action was posted to another page.
+if (!lookup) return { error: 'Please create your account on the sign-up page.' };
+if (lookup.error) console.warn('internetdata unavailable:', lookup.error);
 // `result` is the answer as the API serves it, in snake_case, and missing when the lookup failed.
-const result = lookup?.result;
+const result = lookup.result;
 if (result && !result.is_relay && (result.is_tor || result.asn?.type === 'hosting')) {
     return { error: 'Please turn off your VPN or proxy to create an account.' };
 }
 ```
 
-Keep `matcher` broad rather than listing `/signup` alone, and anchor exclusions like `favicon.ico$` so a dynamic first segment (`app/[locale]/signup`) cannot skip the proxy with a path such as `/favicon.ico/signup`; validate dynamic route segments such as `locale` too. `readLookup` trusts `x-internetdata`, and only requests the proxy runs on have a visitor's own copy deleted (even when `skip` skips the lookup). Keep `skip` narrowed to routes that can invoke the sign-up (pages, rewrites and Route Handlers like `/api/signup`) so unrelated `POST`s do not spend lookups.
+Name every page that holds the form in `signUpPages`, or the action turns its sign-ups away. Next can run a server action for a `POST` to a page that doesn't hold its form, so without the `!lookup` line someone could sign up unchecked by posting it elsewhere. Keep the `matcher` this wide too: `readLookup` believes whatever the `x-internetdata` header says, and only a page the proxy runs on has a visitor's own copy taken off.
+
+Next passes on only the first 10 MB of a body that goes through a proxy. If the app takes larger uploads, raise `experimental.proxyClientMaxBodySize` (`middlewareClientMaxBodySize` on 15).
 
 ## Express
 
