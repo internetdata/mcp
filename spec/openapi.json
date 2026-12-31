@@ -9,7 +9,7 @@
       "url": "https://internetdata.io"
     },
     "termsOfService": "https://internetdata.io/terms",
-    "version": "2026.12.29.6"
+    "version": "2026.12.31"
   },
   "servers": [
     {
@@ -447,6 +447,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -480,6 +483,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -513,6 +519,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -546,6 +555,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       },
@@ -596,6 +608,12 @@
           },
           "429": {
             "$ref": "#/components/responses/AccountKeyBusy"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyFault"
           }
         }
       }
@@ -628,7 +646,13 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountKeyForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyFault"
           }
         }
       }
@@ -661,7 +685,13 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountKeyRevokeForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyFault"
           }
         }
       }
@@ -699,10 +729,16 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountKeyForbidden"
           },
           "404": {
             "$ref": "#/components/responses/AccountNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyFault"
           }
         }
       }
@@ -740,10 +776,16 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountKeyRevokeForbidden"
           },
           "404": {
             "$ref": "#/components/responses/AccountNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyFault"
           }
         }
       }
@@ -781,7 +823,7 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountKeyForbidden"
           },
           "404": {
             "description": "No such key in this organization, or its secret was never stored\nrecoverably (`NOT_RETRIEVABLE`).\n",
@@ -792,6 +834,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -825,6 +870,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       },
@@ -872,6 +920,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -913,6 +964,9 @@
           },
           "404": {
             "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       },
@@ -965,6 +1019,9 @@
           },
           "404": {
             "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       },
@@ -1004,6 +1061,9 @@
           },
           "404": {
             "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1048,6 +1108,9 @@
           },
           "429": {
             "$ref": "#/components/responses/DeliveryTooSoon"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1092,6 +1155,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1136,6 +1202,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1180,6 +1249,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1240,6 +1312,9 @@
           },
           "429": {
             "$ref": "#/components/responses/DeliveryTooSoon"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1287,6 +1362,9 @@
           },
           "404": {
             "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1328,6 +1406,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1381,6 +1462,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1428,6 +1512,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1472,6 +1559,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1516,6 +1606,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1576,6 +1669,9 @@
           },
           "429": {
             "$ref": "#/components/responses/UsageTooSoon"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1643,6 +1739,9 @@
           },
           "429": {
             "$ref": "#/components/responses/UsageTooSoon"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1676,6 +1775,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       },
@@ -1723,6 +1825,9 @@
           },
           "409": {
             "$ref": "#/components/responses/UsageAlertConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1780,6 +1885,9 @@
           },
           "409": {
             "$ref": "#/components/responses/UsageAlertConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       },
@@ -1819,6 +1927,9 @@
           },
           "404": {
             "$ref": "#/components/responses/UsageAlertNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1855,6 +1966,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountFault"
           }
         }
       }
@@ -1931,6 +2045,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "`server_error`: the request failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthError"
+                }
+              }
+            }
           }
         }
       }
@@ -1967,6 +2091,16 @@
           },
           "400": {
             "description": "`invalid_redirect_uri` names the redirect URI refused and why, and\n`invalid_client_metadata` anything else, such as a client that\ndoes not use the authorization code flow. `slow_down` means this\naddress registered too many clients in the last minute.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server_error`: the request failed on our side.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2124,6 +2258,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "`server_error`: the request failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthError"
+                }
+              }
+            }
           }
         }
       }
@@ -2154,6 +2298,16 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server_error`: the request failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthError"
                 }
               }
             }
@@ -4172,6 +4326,12 @@
                     "value": {
                       "error": "ips, asns and domains must hold between 1 and 1000 items in all"
                     }
+                  },
+                  "e3": {
+                    "summary": "user_agents must be an object of strings, keyed by the addresses in ips",
+                    "value": {
+                      "error": "user_agents must be an object of strings, keyed by the addresses in ips"
+                    }
                   }
                 }
               }
@@ -4703,7 +4863,7 @@
           },
           "open": {
             "type": "boolean",
-            "description": "An Open database: free under CC BY-SA 4.0 (credit InternetData,\nhttps://internetdata.io, and share what you build from it under\nthe same license). Every organization holds a `standard` license\nto it from the start, which `standing` and `license_type` report\nlike any other.\n"
+            "description": "An Open database: free under CC BY-SA 4.0. If you share the data\nitself, name InternetData (https://internetdata.io) and the license\n(https://creativecommons.org/licenses/by-sa/4.0/), with a link to\neach. A changed copy that you publish keeps that license. Every\norganization holds a `standard` license to it from the start, which\n`standing` and `license_type` report like any other.\n"
           },
           "license_type": {
             "type": "string",
@@ -7024,7 +7184,7 @@
           },
           "is_dns_resolver": {
             "type": "boolean",
-            "description": "In DNS Resolver IP: an open DNS resolver answered here. On a paid plan."
+            "description": "In DNS Resolver IP: a DNS server answered here, which may be a name server that answers for its own domains alone. One that looks up names for anybody has both `recursion_available` and `answer_correct` true in `dns_resolver`. On a paid plan."
           },
           "is_bittorrent": {
             "type": "boolean",
@@ -7040,7 +7200,7 @@
                 "$ref": "#/components/schemas/ClassDetail"
               }
             ],
-            "description": "VPN IP's row, `{}` when `is_vpn` is false. On a paid plan."
+            "description": "VPN IP's row, `{}` when `is_vpn` is false. On a paid plan; its `confidence` on the max tier."
           },
           "tor": {
             "allOf": [
@@ -9251,6 +9411,46 @@
           }
         }
       },
+      "AccountKeyForbidden": {
+        "description": "The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the key\nhas a scope the caller may not give out (`SCOPES_EXCEED_PERMISSIONS`),\nthe organization is suspended (`ORG_BANNED`), or the credential was\nsent over plain HTTP (`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `SCOPES_EXCEED_PERMISSIONS`, `ORG_BANNED`, `KEY_OVER_HTTP`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
+      "AccountKeyRevokeForbidden": {
+        "description": "The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\norganization is suspended (`ORG_BANNED`), or the credential was sent\nover plain HTTP (`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `ORG_BANNED`, `KEY_OVER_HTTP`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
+      "AccountFault": {
+        "description": "The request failed on our side. `rc`: `ERROR`.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
+      "AccountKeyFault": {
+        "description": "The service that holds the keys did not complete the change.\n`rc`: `APIKEY_ERROR`.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
       "AccountNotFound": {
         "description": "No such key in this organization.",
         "content": {
@@ -9312,7 +9512,7 @@
         }
       },
       "AccountExceedsKey": {
-        "description": "The credential lacks the scope (`FORBIDDEN`), or the request exceeds the calling key\n(`EXCEEDS_KEY`). `errors` lists what exceeds it: `allowed_scopes:<scope>`,\n`allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.\n",
+        "description": "The credential lacks the scope (`FORBIDDEN`), or the request exceeds the calling key\n(`EXCEEDS_KEY`). `errors` lists what exceeds it: `allowed_scopes:<scope>`,\n`allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.\nFor a sign-in, `SCOPES_EXCEED_PERMISSIONS` means the request asks for a scope the\nperson may not give out. `ORG_BANNED` means the organization is suspended.\n",
         "content": {
           "application/json": {
             "schema": {

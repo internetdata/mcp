@@ -3368,7 +3368,7 @@
           "flag_unicode": "U+1F1E6 U+1F1F9",
           "region": "Vienna",
           "region_code": "AT-9",
-          "city": "Vienna",
+          "city": "Leopoldstadt",
           "postal_code": "1230",
           "latitude": 48.20849,
           "longitude": 16.37208,
@@ -3472,7 +3472,7 @@
           "identity": "verified",
           "verified_by": "list",
           "confidence": "high",
-          "first_seen": "2026-11-21",
+          "first_seen": "2026-08-21",
           "last_seen": "2026-11-21"
         },
         "carrier": {
@@ -3528,7 +3528,7 @@
           "port": 53,
           "recursion_available": true,
           "rcode": 0,
-          "answer_correct": true,
+          "answer_correct": false,
           "first_seen": "2026-08-09",
           "last_seen": "2026-11-07"
         },
@@ -3578,12 +3578,12 @@
         "abuse": {
           "email": "abuse@m247.ro",
           "name": "M247 Europe",
-          "phone": "",
+          "phone": "+40 21 555 0119",
           "address": "Sos. Fabrica de Glucoza, Nr 11B, etaj 1, Sector 2, Bucuresti Romania",
           "country": "AT",
           "network": "146.70.116.0-146.70.116.255",
           "validated": false,
-          "unvalidated_since": ""
+          "unvalidated_since": "2026-10-30"
         },
         "whois": {
           "id": "M247-LTD-Vienna",
@@ -3597,12 +3597,12 @@
           "asn": 9009
         },
         "rwhois": {
-          "id": "",
-          "name": "",
-          "country": "",
-          "source": "",
-          "domain": "",
-          "abuse_email": ""
+          "id": "NET-146-70-116-128-29",
+          "name": "Vienna Colocation Customer",
+          "country": "HU",
+          "source": "m247-rwhois",
+          "domain": "m247global.net",
+          "abuse_email": "noc@m247global.net"
         },
         "reverse_ip": {
           "total": 0,
@@ -3687,7 +3687,7 @@
             "flag_unicode": "U+1F1E6 U+1F1F9",
             "region": "Vienna",
             "region_code": "AT-9",
-            "city": "Vienna",
+            "city": "Leopoldstadt",
             "postal_code": "1230",
             "latitude": 48.20849,
             "longitude": 16.37208,
@@ -3791,7 +3791,7 @@
             "identity": "verified",
             "verified_by": "list",
             "confidence": "high",
-            "first_seen": "2026-11-21",
+            "first_seen": "2026-08-21",
             "last_seen": "2026-11-21"
           },
           "carrier": {
@@ -3829,7 +3829,7 @@
             "port": 53,
             "recursion_available": true,
             "rcode": 0,
-            "answer_correct": true,
+            "answer_correct": false,
             "first_seen": "2026-08-09",
             "last_seen": "2026-11-07"
           },
@@ -3878,12 +3878,12 @@
           "abuse": {
             "email": "abuse@m247.ro",
             "name": "M247 Europe",
-            "phone": "",
+            "phone": "+40 21 555 0119",
             "address": "Sos. Fabrica de Glucoza, Nr 11B, etaj 1, Sector 2, Bucuresti Romania",
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "2026-10-30"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -3897,12 +3897,12 @@
             "asn": 9009
           },
           "rwhois": {
-            "id": "",
-            "name": "",
-            "country": "",
-            "source": "",
-            "domain": "",
-            "abuse_email": ""
+            "id": "NET-146-70-116-128-29",
+            "name": "Vienna Colocation Customer",
+            "country": "HU",
+            "source": "m247-rwhois",
+            "domain": "m247global.net",
+            "abuse_email": "noc@m247global.net"
           },
           "reverse_ip": {
             "total": 0,
@@ -18722,6 +18722,7 @@
       "compatible: feedblitz",
       "compatible; detectify",
       "compatible; inoreader.com",
+      "compatible;pingbreak",
       "conductor monitoring",
       "cortexwp-ai-connector",
       "crawl",
@@ -18827,6 +18828,8 @@
       "paymentic/",
       "paypal ipn",
       "perplexity-user",
+      "pingbreak-webhook/",
+      "pingbreak/",
       "pingdom",
       "pingping.io/",
       "pinterest",
@@ -18837,6 +18840,7 @@
       "proximic",
       "pulsetic.com",
       "pwabuilderhttpagent",
+      "quantelix-agent",
       "redactuswebclassifier/",
       "rsiteauditor",
       "rssapi/",
@@ -18884,6 +18888,7 @@
       "wordfence central",
       "wp-compress/saas",
       "wpmu dev broken link checker",
+      "wpthin/",
       "wpumbrella",
       "www.deadlinkchecker.com",
       "x-wiz-redagent",
@@ -18926,6 +18931,10 @@
       "CheckTheCal LinkFinderBot/1.0 (+https://checkthecal.com/link-finder-bot; calendar link finder)",
       "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36 KonversAI-Bot/1.0 (+https://konvers.ai; contact@konvers.ai)",
       "AnaleoBot-Manual/1.0",
+      "Mozilla/5.0 (compatible; PingBreak Free monitoring; +https://pingbreak.com/)",
+      "Pingbreak-Webhook/2",
+      "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36 WPThin/1.0",
+      "Quantelix-Agent",
       "UptimeBot/1.0 (+https://www.getuptime.co)",
       "FeedOtter/2.1",
       "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
@@ -19017,6 +19026,7 @@
       "Mozilla/5.0 (Linux; U; Android 11; en; Galaxy Watch4) AppleWebKit/537.36 Chrome/61 Mobile Safari/537.36",
       "Stopwatch%20App/3 CFNetwork/1410 Darwin/22.6.0",
       "WordPress/6.9; https://follow.it",
+      "WordPress/6.9; https://pingbreak.com",
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36 DomainScopeWatch/1.0",
       "Mozilla/5.0 (compatible; competitor-watch/1.0)",
       "Mozilla/5.0 (Linux; Android 4.4.2; C6833 Build/14.3.A.0.681) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/30.0.0.0 Mobile Safari/537.36 SmartWatch(Sony;SW2;660x800)",
