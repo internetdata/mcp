@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.4.0 - 2026-12-31
+
+### Features
+
+- createTools: select account tool groups and scope server instructions ([`0932f6b`](https://github.com/internetdata/mcp/commit/0932f6b7652cd6d19717fd062ca9ea684865f409))
+
+### Fixes
+
+- Skills: fail-closed Next.js sign-up check and list caveats ([`dd80c80`](https://github.com/internetdata/mcp/commit/dd80c803542dd4d29bf6100d93667291638f9d93))
+
 ## 5.3.0 - 2026-12-31
 
 ### Features
