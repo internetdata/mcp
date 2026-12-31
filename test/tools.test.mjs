@@ -1045,7 +1045,7 @@ const FLAG_WORDS = {
     is_ssh: 'SSH',
     is_smtp: 'mail',
     is_web: 'web',
-    is_dns_resolver: 'open DNS resolver',
+    is_dns_resolver: 'DNS server',
     is_bittorrent: 'BitTorrent',
     is_place: 'an airport, a hotel or a campus',
 };

@@ -16,7 +16,7 @@ Check the address only where an account is created, never on every page, and let
 
 ## Next.js
 
-`npm install internetdata-next`, then run the proxy on the sign-up page alone (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and refuse in the server action:
+`npm install internetdata-next`, then run the proxy over every app route so it strips any forged `x-internetdata` header before a server action or Route Handler reads it (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and skip lookups on anything but `POST` requests:
 
 ```ts
 // proxy.ts
@@ -28,10 +28,10 @@ export const proxy = createProxy({
     // $proxy_add_x_forwarded_for). The left-most is whatever the caller sent. On Cloudflare:
     // headerIpSelector('CF-Connecting-IP').
     ipSelector: xffIpSelector({ depth: 1 }),
-    // The form posts to the page, so a page view costs no lookup.
+    // Page views cost no lookup; every skipped request still has any visitor-sent x-internetdata header stripped.
     skip: (request) => request.method !== 'POST',
 });
-export const config = { matcher: ['/signup'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
 ```
 
 ```ts
@@ -47,6 +47,8 @@ if (result && !result.is_relay && (result.is_tor || result.asn?.type === 'hostin
     return { error: 'Please turn off your VPN or proxy to create an account.' };
 }
 ```
+
+Keep `matcher` broad rather than listing `/signup` alone. `readLookup` trusts `x-internetdata`, and only requests the proxy runs on have a visitor's own copy deleted (even when `skip` skips the lookup). A narrow matcher leaves dynamic routes like `/[locale]/signup`, rewrites, Route Handlers like `/api/signup` and other pages that can invoke the action open to a forged header. If unrelated `POST` routes shouldn't cost a lookup, narrow `skip` only to paths that cannot run the sign-up.
 
 ## Express
 
