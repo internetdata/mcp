@@ -81,10 +81,38 @@ test('the delivery tools are offered only where a transport asks for them', () =
     const client = new InternetData({ apiKey: 'k' });
     const without = createTools({ client: client }).map((d) => d.tool.name);
     const added = createTools({ client: client, deliveries: true }).map((d) => d.tool.name);
+    const viaAccount = createTools({ client: client, account: true }).map((d) => d.tool.name);
+    const disabled = createTools({ client: client, account: false, deliveries: true }).map((d) => d.tool.name);
     for (const name of NAMES) {
         assert.equal(without.includes(name), false, name);
+        assert.equal(disabled.includes(name), false, name);
         assert.equal(added.includes(name), true, name);
+        assert.equal(viaAccount.includes(name), true, name);
     }
+});
+
+test('deliverySecrets off omits delivery_secret and strips signing_secret from save_delivery', async () => {
+    const fetch = async () => new Response(JSON.stringify({ ...RESULT, signing_secret: 'whsec_1' }), {
+        status: 201, headers: { 'content-type': 'application/json' },
+    });
+    const client = new InternetData({ apiKey: 'k', retries: 0, fetch: fetch });
+    const hosted = createTools({ client: client, account: { deliveries: true } });
+    const names = hosted.map((d) => d.tool.name);
+    for (const name of NAMES.filter((n) => n !== 'delivery_secret')) {
+        assert.equal(names.includes(name), true, name);
+    }
+    assert.equal(names.includes('delivery_secret'), false);
+
+    // deliverySecrets alone cannot register delivery tools without deliveries: true.
+    const orphan = createTools({ client: client, account: { deliverySecrets: true } }).map((d) => d.tool.name);
+    assert.equal(orphan.includes('delivery_secret'), false);
+
+    const save = hosted.find((d) => d.tool.name === 'save_delivery');
+    const out = await save.handler({ kind: 'webhook', name: 'Hook', config: { url: 'https://example.com/h' } });
+    assert.equal(out.isError, undefined);
+    assert.deepEqual(out.structuredContent, { destination: DESTINATION, setup: SETUP });
+    assert.equal('signing_secret' in out.structuredContent, false);
+    assert.doesNotMatch(out.content[0].text, /whsec_1/);
 });
 
 test('each says by its hints whether it changes anything, and by its words that a change is asked for first', () => {

@@ -28,6 +28,19 @@ import {
 
 export { DOWNLOADS_LIMIT, toolError };
 
+export interface AccountToolOptions {
+    /** Database delivery tools (list, history, save, test, control, delete). */
+    deliveries?: boolean;
+    /** Webhook signing secrets (`delivery_secret` and `signing_secret` on `save_delivery`). */
+    deliverySecrets?: boolean;
+    /** Usage and quota usage alert tools (`usage_series`, `usage_top`, `*_usage_alert*`). */
+    usage?: boolean;
+    /** API key lifecycle tools (`create_api_key`, `rotate_api_key`, `revoke_api_key`). */
+    apiKeys?: boolean;
+    /** Billing plan and payment link tool (`list_plans`). */
+    plans?: boolean;
+}
+
 export interface ToolContext {
     client: InternetData;
     /**
@@ -37,7 +50,12 @@ export interface ToolContext {
     keepList?: (list: CheckedList, call?: ToolCall) => Promise<Record<string, unknown>>;
     /**
      * Offers the account tools (database deliveries, usage, usage alerts, narrower API keys and plans), where
-     * the others only read lookup and catalog data. For a transport whose caller holds the key itself.
+     * the others only read lookup and catalog data. `true` enables all of them (for a local transport whose
+     * caller holds the key itself); an object selects specific groups (for a hosted transport).
+     */
+    account?: boolean | AccountToolOptions;
+    /**
+     * Alias for `account: true`, kept for callers from 5.2-5.3. Ignored when `account` is set.
      */
     deliveries?: boolean;
 }
@@ -248,9 +266,11 @@ const ENTRY_ERROR_SCHEMA = {
  * the tool answers and what it costs, not how it is implemented.
  */
 export function createTools(ctx: ToolContext): ToolDef[] {
+    const acct = resolveAccount(ctx);
     const defs: ToolDef[] = [
         ...lookupTools(ctx), accountTool(ctx), ...databaseTools(ctx),
-        ...(ctx.deliveries === true ? [...deliveryTools(ctx.client), ...accountTools(ctx.client)] : []),
+        ...(acct.deliveries ? deliveryTools(ctx.client, { secrets: acct.deliverySecrets }) : []),
+        ...accountTools(ctx.client, { usage: acct.usage, apiKeys: acct.apiKeys, plans: acct.plans }),
     ];
 
     // A handler NEVER throws: an upstream 404 or a rejected argument is a result
@@ -258,6 +278,27 @@ export function createTools(ctx: ToolContext): ToolDef[] {
     // is not. Wrapping here rather than in `registerTools` keeps that true for
     // any consumer of a ToolDef, including a transport that mounts its own.
     return defs.map((d) => ({ tool: withAnnotatedTitle(d.tool), handler: guard(d.handler) }));
+}
+
+function resolveAccount(ctx: ToolContext): Required<AccountToolOptions> {
+    if (typeof ctx.account === 'object') {
+        const deliveries = ctx.account.deliveries === true;
+        return {
+            deliveries: deliveries,
+            deliverySecrets: deliveries && ctx.account.deliverySecrets === true,
+            usage: ctx.account.usage === true,
+            apiKeys: ctx.account.apiKeys === true,
+            plans: ctx.account.plans === true,
+        };
+    }
+    const all = ctx.account === true || (ctx.account === undefined && ctx.deliveries === true);
+    return {
+        deliveries: all,
+        deliverySecrets: all,
+        usage: all,
+        apiKeys: all,
+        plans: all,
+    };
 }
 
 function lookupTools(ctx: ToolContext): ToolDef[] {

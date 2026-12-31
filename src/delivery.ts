@@ -119,8 +119,9 @@ const DESTINATION_ANSWER = objectSchema({
     },
 }, ['destination', 'setup']);
 
-export function deliveryTools(client: InternetData): ToolDef[] {
+export function deliveryTools(client: InternetData, opts: { secrets?: boolean } = {}): ToolDef[] {
     const { delivery } = client;
+    const includeSecrets = opts.secrets !== false;
     const defs: ToolDef[] = [
         {
             tool: {
@@ -201,11 +202,12 @@ export function deliveryTools(client: InternetData): ToolDef[] {
                     + 'policies or the account to grant: do it with the person\'s own `aws`, `gcloud` or `az`, or hand '
                     + 'it to them whole. `destination.next` is the step after: `configure` and `choose_files` are '
                     + 'this tool again, `test` is `test_delivery`, `activate` is `control_delivery`.\n\n'
-                    + 'A `secret` or `sas_url` you pass, and a new webhook\'s `signing_secret` in the answer, stay in '
+                    + 'A `secret` or `sas_url` you pass, and any `signing_secret` in the answer, stay in '
                     + 'this conversation, so say that before you ask for one. Amazon S3 by role, Google Cloud '
                     + 'Storage and SFTP by key need none. Webhook deliveries carry Standard Webhooks headers '
                     + '(`webhook-id`, `webhook-timestamp`, `webhook-signature`), verified against the raw body with '
-                    + '`signing_secret`.',
+                    + 'the webhook\'s signing secret (returned as `signing_secret` where allowed, or read and '
+                    + 'rotated on the Delivery page at `https://app.internetdata.io/database/delivery`).',
                 inputSchema: jsonSchema(SAVE_INPUT),
                 outputSchema: DESTINATION_ANSWER,
                 annotations: {
@@ -230,7 +232,7 @@ export function deliveryTools(client: InternetData): ToolDef[] {
                 return ok({
                     destination: destinationOf(saved.destination),
                     setup: saved.setup,
-                    ...(saved.signingSecret !== undefined && { signing_secret: saved.signingSecret }),
+                    ...(includeSecrets && saved.signingSecret !== undefined && { signing_secret: saved.signingSecret }),
                 });
             },
         },
@@ -325,7 +327,7 @@ export function deliveryTools(client: InternetData): ToolDef[] {
                 return ok({ deleted: id });
             },
         },
-        {
+        ...(includeSecrets ? [{
             tool: {
                 name: 'delivery_secret',
                 title: 'A webhook\'s signing secret',
@@ -342,13 +344,13 @@ export function deliveryTools(client: InternetData): ToolDef[] {
                     openWorldHint: false,
                 },
             },
-            handler: async (args) => {
+            handler: async (args: Record<string, unknown>) => {
                 const { id, rotate } = SECRET_INPUT.parse(args);
                 // The API can rotate a secret and fail to read it back, and rotating again would replace it twice.
                 const secret = rotate ? await delivery.rotateSecret(id) : undefined;
                 return ok({ signing_secret: secret ?? await delivery.secret(id) });
             },
-        },
+        }] : []),
     ];
     return defs.map((d) => ({ tool: d.tool, handler: explaining(d) }));
 }

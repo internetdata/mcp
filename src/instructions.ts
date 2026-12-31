@@ -13,10 +13,34 @@ export const INSTRUCTIONS = 'InternetData answers what is behind an IP address, 
     + 'The database tools describe the downloadable databases and what the organization licenses; no tool '
     + 'downloads one.';
 
-/** Said after the rest where the account and delivery tools are offered, which is not every transport. */
-export const DELIVERY_INSTRUCTIONS = 'Where the account tools are offered, you can also set up database deliveries '
-    + '(starting at `save_delivery`, whose answer names the next step), inspect usage (`usage_series`, `usage_top`), '
-    + 'manage usage alerts (`list_usage_alerts`, `save_usage_alert`, `delete_usage_alert`), create, rotate or revoke '
-    + 'API keys (`create_api_key`, `rotate_api_key`, `revoke_api_key`), and list plans with payment links '
-    + '(`list_plans`). For any tool that changes the organization\'s account, say what it will do and get a yes '
-    + 'before you call it.';
+/** Said after the rest for whichever account tools a transport mounts. */
+export function accountInstructions(toolNames: Iterable<string>): string | undefined {
+    const names = new Set(toolNames);
+    const parts: string[] = [];
+    if (names.has('save_delivery')) {
+        parts.push('set up database deliveries (starting at `save_delivery`, whose answer names the next step)');
+    }
+    if (names.has('usage_series')) {
+        parts.push('inspect usage (`usage_series`, `usage_top`)');
+    }
+    if (names.has('list_usage_alerts')) {
+        parts.push('manage usage alerts (`list_usage_alerts`, `save_usage_alert`, `delete_usage_alert`)');
+    }
+    if (names.has('create_api_key')) {
+        parts.push('create, rotate or revoke API keys (`create_api_key`, `rotate_api_key`, `revoke_api_key`)');
+    }
+    if (names.has('list_plans')) {
+        parts.push('list plans with payment links (`list_plans`)');
+    }
+    if (parts.length === 0) {
+        return undefined;
+    }
+    return `Where the account tools are offered, you can also ${new Intl.ListFormat('en').format(parts)}. `
+        + 'For any tool that changes the organization\'s account, say what it will do and get a yes '
+        + 'before you call it.';
+}
+
+/** Said after the rest where all account and delivery tools are offered, as on stdio. */
+export const DELIVERY_INSTRUCTIONS = accountInstructions([
+    'save_delivery', 'usage_series', 'list_usage_alerts', 'create_api_key', 'list_plans',
+])!;

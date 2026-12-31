@@ -7,9 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { InternetData } from '@internetdata/internetdata';
 
-import { createTools, DELIVERY_INSTRUCTIONS, INSTRUCTIONS, packagedSkills } from '../dist/index.js';
+import {
+    accountInstructions, createServer, createTools, DELIVERY_INSTRUCTIONS, INSTRUCTIONS, packagedSkills,
+} from '../dist/index.js';
 
 // OpenAI and Claude Code both cut a server's instructions, the first keeping 512 characters.
 test('the instructions say what the server is for before any client cuts them', () => {
@@ -46,6 +49,36 @@ test('a skill names only tools the server has', async () => {
             assert.match(text, /whether a `save_delivery` tool is offered/, `${folder}: not every server delivers`);
         }
     }
+});
+
+test('server instructions name only the account tool groups actually mounted', async () => {
+    const client = new InternetData({ apiKey: 'k' });
+    const skills = await packagedSkills();
+    const instructionsFor = async (opts) => {
+        const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+        const server = createServer({ tools: createTools({ client: client, ...opts }), skills: skills });
+        const mcpClient = new Client({ name: 'test', version: '0' });
+        await server.connect(serverSide);
+        await mcpClient.connect(clientSide);
+        try {
+            return mcpClient.getInstructions();
+        } finally {
+            await mcpClient.close();
+            await server.close();
+        }
+    };
+
+    assert.equal(await instructionsFor({}), INSTRUCTIONS);
+
+    const hosted = await instructionsFor({ account: { deliveries: true, usage: true } });
+    assert.match(hosted, /save_delivery/);
+    assert.match(hosted, /usage_series/);
+    assert.match(hosted, /list_usage_alerts/);
+    assert.doesNotMatch(hosted, /create_api_key|rotate_api_key|revoke_api_key|list_plans|payment links/);
+
+    const full = await instructionsFor({ account: true });
+    assert.equal(full, `${INSTRUCTIONS}\n\n${DELIVERY_INSTRUCTIONS}`);
+    assert.equal(accountInstructions(['lookup_ip']), undefined);
 });
 
 for (const [era, versionNegotiation] of [

@@ -86,7 +86,7 @@ function api(answers, otherwise = [404, { rc: 'NOT_FOUND' }]) {
     };
 }
 
-test('the account tools are offered only alongside deliveries, never on the bare read-only set', () => {
+test('the account tools are offered by group, and never on the bare read-only set', () => {
     const client = new InternetData({ apiKey: 'k' });
     const without = createTools({ client: client }).map((d) => d.tool.name);
     const added = createTools({ client: client, deliveries: true }).map((d) => d.tool.name);
@@ -94,6 +94,21 @@ test('the account tools are offered only alongside deliveries, never on the bare
         assert.equal(without.includes(name), false, name);
         assert.equal(added.includes(name), true, name);
     }
+
+    const hosted = createTools({ client: client, account: { deliveries: true, usage: true } }).map((d) => d.tool.name);
+    const usageNames = ['usage_series', 'usage_top', 'list_usage_alerts', 'save_usage_alert', 'delete_usage_alert'];
+    const localOnly = ['delivery_secret', 'create_api_key', 'rotate_api_key', 'revoke_api_key', 'list_plans'];
+    for (const name of usageNames) {
+        assert.equal(hosted.includes(name), true, name);
+    }
+    for (const name of localOnly) {
+        assert.equal(hosted.includes(name), false, name);
+    }
+
+    const keysOnly = createTools({ client: client, account: { apiKeys: true } }).map((d) => d.tool.name);
+    assert.deepEqual(keysOnly.filter((n) => NAMES.includes(n)), ['create_api_key', 'rotate_api_key', 'revoke_api_key']);
+    const plansOnly = createTools({ client: client, account: { plans: true } }).map((d) => d.tool.name);
+    assert.deepEqual(plansOnly.filter((n) => NAMES.includes(n)), ['list_plans']);
 });
 
 test('each says by its hints whether it changes or destroys, and warns about secrets and rotation', () => {

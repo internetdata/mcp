@@ -81,10 +81,29 @@ const CREATE_KEY_INPUT = z.strictObject({
 
 const KEYS_URL = 'https://app.internetdata.io/api/keys';
 
-export function accountTools(client: InternetData): ToolDef[] {
+export interface AccountGroupOptions {
+    usage?: boolean;
+    apiKeys?: boolean;
+    plans?: boolean;
+}
+
+type AccountGroup = keyof AccountGroupOptions;
+
+export function accountTools(client: InternetData, opts: AccountGroupOptions = {}): ToolDef[] {
+    const enabled: Record<AccountGroup, boolean> = {
+        usage: opts.usage !== false,
+        apiKeys: opts.apiKeys !== false,
+        plans: opts.plans !== false,
+    };
+    if (!enabled.usage && !enabled.apiKeys && !enabled.plans) {
+        return [];
+    }
     const { usage, apiKeys, billing } = client;
-    const defs: { def: ToolDef; refusals: Readonly<Record<string, string>>; made?: string }[] = [
+    const defs: {
+        group: AccountGroup; def: ToolDef; refusals: Readonly<Record<string, string>>; made?: string;
+    }[] = [
         {
+            group: 'usage',
             def: {
                 tool: {
                     name: 'usage_series',
@@ -119,6 +138,7 @@ export function accountTools(client: InternetData): ToolDef[] {
             refusals: USAGE_REFUSALS,
         },
         {
+            group: 'usage',
             def: {
                 tool: {
                     name: 'usage_top',
@@ -146,6 +166,7 @@ export function accountTools(client: InternetData): ToolDef[] {
             refusals: USAGE_REFUSALS,
         },
         {
+            group: 'usage',
             def: {
                 tool: {
                     name: 'list_usage_alerts',
@@ -172,6 +193,7 @@ export function accountTools(client: InternetData): ToolDef[] {
             refusals: LIST_ALERT_REFUSALS,
         },
         {
+            group: 'usage',
             def: {
                 tool: {
                     name: 'save_usage_alert',
@@ -201,6 +223,7 @@ export function accountTools(client: InternetData): ToolDef[] {
             made: 'read `list_usage_alerts`',
         },
         {
+            group: 'usage',
             def: {
                 tool: {
                     name: 'delete_usage_alert',
@@ -229,6 +252,7 @@ export function accountTools(client: InternetData): ToolDef[] {
             made: 'read `list_usage_alerts`',
         },
         {
+            group: 'apiKeys',
             def: {
                 tool: {
                     name: 'create_api_key',
@@ -265,6 +289,7 @@ export function accountTools(client: InternetData): ToolDef[] {
             made: `check the keys page at ${KEYS_URL}`,
         },
         {
+            group: 'apiKeys',
             def: {
                 tool: {
                     name: 'rotate_api_key',
@@ -295,6 +320,7 @@ export function accountTools(client: InternetData): ToolDef[] {
                 + `the new secret at ${KEYS_URL}`,
         },
         {
+            group: 'apiKeys',
             def: {
                 tool: {
                     name: 'revoke_api_key',
@@ -324,6 +350,7 @@ export function accountTools(client: InternetData): ToolDef[] {
             made: 'check whether this key still works with `my_entitlement`',
         },
         {
+            group: 'plans',
             def: {
                 tool: {
                     name: 'list_plans',
@@ -352,16 +379,18 @@ export function accountTools(client: InternetData): ToolDef[] {
             refusals: PLAN_REFUSALS,
         },
     ];
-    return defs.map(({ def, refusals, made }) => ({
-        tool: def.tool,
-        handler: async (args, call): Promise<CallToolResult> => {
-            try {
-                return await def.handler(args, call);
-            } catch (err) {
-                return explainAccount(err, refusals, made);
-            }
-        },
-    }));
+    return defs
+        .filter(({ group }) => enabled[group])
+        .map(({ def, refusals, made }) => ({
+            tool: def.tool,
+            handler: async (args, call): Promise<CallToolResult> => {
+                try {
+                    return await def.handler(args, call);
+                } catch (err) {
+                    return explainAccount(err, refusals, made);
+                }
+            },
+        }));
 }
 
 const USAGE_REFUSALS: Readonly<Record<string, string>> = {
