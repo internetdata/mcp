@@ -62,13 +62,14 @@ jobs:
           done
           echo "npm never served internetdata-mcp@${version} with its mcpName" >&2
           exit 1
+      - name: Download and verify mcp-publisher
+        run: bash scripts/install-mcp-publisher.sh "$RUNNER_TEMP"
       - name: Publish server.json
         env:
           MCP_REGISTRY_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.1/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
-          ./mcp-publisher login dns --domain internetdata.io --private-key "$MCP_REGISTRY_PRIVATE_KEY"
-          ./mcp-publisher publish
+          "$RUNNER_TEMP/mcp-publisher" login dns --domain internetdata.io --private-key "$MCP_REGISTRY_PRIVATE_KEY"
+          "$RUNNER_TEMP/mcp-publisher" publish
 
   github-release:
     needs: publish
