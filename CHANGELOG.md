@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.4.1 - 2027-01-01
+
+### Fixes
+
+- list_plans: say quotas without a billing period in tool description ([`79c8127`](https://github.com/internetdata/mcp/commit/79c812793175f8db698d08c64cb6001cbd69fbb8))
+- Skills: update screen-signups with Route Handler, proxy and framework fixes ([`1e3e4a6`](https://github.com/internetdata/mcp/commit/1e3e4a699c821476796e3abc65964073424384de))
+
 ## 5.4.0 - 2026-12-31
 
 ### Features
