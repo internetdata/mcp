@@ -1122,6 +1122,11 @@ test('no tool describes a trial, an allowance, a period or a lookup without a ke
             `${tool.name}: a plan's limit is its quota`);
         assert.doesNotMatch(text, /without (?:a|an API) key|no key|keyless/i, `${tool.name}: every lookup takes a key`);
     }
+    const allTools = createTools({ client: new InternetData({ apiKey: 'k' }), account: true });
+    for (const { tool } of allTools) {
+        assert.doesNotMatch(tool.description, /\b(?:daily|monthly|hourly)\s+(?:caps?|limits?|allowances?|quotas?)\b/i,
+            `${tool.name}: a plan's limit is its quota, with no period in prose`);
+    }
 });
 
 // Rejects from the CLIENT rather than from fetch: the SDK's own retry layer

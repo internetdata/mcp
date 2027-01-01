@@ -355,7 +355,7 @@ export function accountTools(client: InternetData, opts: AccountGroupOptions = {
                 tool: {
                     name: 'list_plans',
                     title: 'List plans and payment links',
-                    description: 'The paid plans on sale with their prices, monthly quotas, overage rates and '
+                    description: 'The paid plans on sale with their prices, quotas, overage rates and '
                         + 'payment links, plus the organization\'s current plan and any scheduled change. Opening a '
                         + '`payment_url` takes a member who manages billing to the console to review and pay for '
                         + 'this organization; this tool makes no payment and changes nothing. When `blocked_by` is '
