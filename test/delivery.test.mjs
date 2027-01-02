@@ -300,6 +300,30 @@ test('a rotated secret the API could not read back is read, never rotated again'
     assert.deepEqual(asked.map((a) => a.call.split(' ')[0]), ['POST', 'GET', 'GET', 'DELETE']);
 });
 
+test('a rate-limited follow-up read after rotation is never offered as a retry of rotate', async () => {
+    const at = `${BASE}/destinations/${ID}/secret`;
+    const fetch = async (request) => {
+        const url = new URL(request.url);
+        if (request.method === 'POST' && url.pathname === `${at}/rotate`) {
+            return new Response(JSON.stringify({ rc: 'SUCCESS' }), {
+                status: 200, headers: { 'content-type': 'application/json' },
+            });
+        }
+        return new Response(JSON.stringify({ rc: 'RATE_LIMITED' }), {
+            status: 429, headers: { 'content-type': 'application/json', 'retry-after': '30' },
+        });
+    };
+    const client = new InternetData({ apiKey: 'k', retries: 0, fetch: fetch });
+    const tool = createTools({ client: client, deliveries: true }).find((d) => d.tool.name === 'delivery_secret');
+    const out = await tool.handler({ id: ID, rotate: true });
+    assert.equal(out.isError, true);
+    const { error } = JSON.parse(out.content[0].text);
+    assert.equal(error.kind, 'rate_limited');
+    assert.equal(error.retryable, false);
+    assert.equal(error.retry_after_seconds, 30);
+    assert.match(error.message, /was rotated.*without `rotate`/s);
+});
+
 test('a refusal says what to do about it, with what the API named', async () => {
     const refusing = (status, body) => api({ [`POST ${BASE}/destinations`]: [status, body] })
         .call('save_delivery', { kind: 'gcs', name: 'x' }).then((r) => r.error);

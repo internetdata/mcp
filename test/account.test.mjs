@@ -65,7 +65,7 @@ function api(answers, otherwise = [404, { rc: 'NOT_FOUND' }]) {
         return new Response(JSON.stringify(body), { status: status, headers: { 'content-type': 'application/json' } });
     };
     const client = new InternetData({ apiKey: 'k', retries: 0, fetch: fetch });
-    const tools = new Map(createTools({ client: client, deliveries: true }).map((d) => [d.tool.name, d]));
+    const tools = new Map(createTools({ client: client, account: true }).map((d) => [d.tool.name, d]));
     return {
         asked: asked,
         tools: tools,
@@ -89,9 +89,11 @@ function api(answers, otherwise = [404, { rc: 'NOT_FOUND' }]) {
 test('the account tools are offered by group, and never on the bare read-only set', () => {
     const client = new InternetData({ apiKey: 'k' });
     const without = createTools({ client: client }).map((d) => d.tool.name);
-    const added = createTools({ client: client, deliveries: true }).map((d) => d.tool.name);
+    const added = createTools({ client: client, account: true }).map((d) => d.tool.name);
+    const deliveriesOnly = createTools({ client: client, deliveries: true }).map((d) => d.tool.name);
     for (const name of NAMES) {
         assert.equal(without.includes(name), false, name);
+        assert.equal(deliveriesOnly.includes(name), false, `deliveries: true must not mount ${name}`);
         assert.equal(added.includes(name), true, name);
     }
 
@@ -190,6 +192,35 @@ test('usage_series caps huge multi-series answers ahead of the series unless det
     assert.equal(full.truncated, undefined);
     assert.equal(full.series.length, 12);
     assert.equal(full.series[0].points.length, 100);
+
+    // Many series under the point budget stay whole instead of dropping series past 10.
+    const smallMany = {
+        ...SERIES, grain: 'day', total: 60,
+        series: Array.from({ length: 12 }, (_, i) => ({
+            value: `k${i}`, label: `Key ${i}`, total: 5, points: points.slice(0, 5),
+        })),
+    };
+    const smallOut = await api({ 'GET /api/v1/iam/usage': [200, { rc: 'SUCCESS', ...smallMany }] })
+        .call('usage_series', { by: 'key' });
+    assert.equal(smallOut.truncated, undefined);
+    assert.equal(smallOut.series.length, 12);
+
+    // A single long series uses the full 400-point budget instead of cutting down to 40.
+    const longOne = {
+        ...SERIES, grain: 'day', total: 425,
+        series: [{
+            value: 'all', label: '', total: 425,
+            points: Array.from({ length: 425 }, (_, i) => ({
+                time: new Date(Date.UTC(2025, 0, 1 + i)).toISOString(), count: i + 1,
+            })),
+        }],
+    };
+    const oneOut = await api({ 'GET /api/v1/iam/usage': [200, { rc: 'SUCCESS', ...longOne }] })
+        .call('usage_series', {});
+    assert.equal(oneOut.truncated.points_shown, 400);
+    assert.equal(oneOut.truncated.points_total, 425);
+    assert.equal(oneOut.series[0].points.length, 400);
+    assert.equal(oneOut.series[0].points[0].count, 26);
 });
 
 test('usage alerts list, add, update (including clearing name) and delete', async () => {

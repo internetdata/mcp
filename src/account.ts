@@ -445,16 +445,17 @@ interface DeclaredSeries {
 function boundUsageSeries(body: Record<string, unknown>): Record<string, unknown> {
     const series = body['series'] as DeclaredSeries[];
     const pointsTotal = series.reduce((sum, s) => sum + s.points.length, 0);
-    if (pointsTotal <= USAGE_POINTS_BUDGET && series.length <= USAGE_SERIES_SHOWN) {
+    if (pointsTotal <= USAGE_POINTS_BUDGET) {
         return body;
     }
-    const kept = [...series]
+    const chosen = [...series]
         .sort((a, b) => b.total - a.total)
-        .slice(0, USAGE_SERIES_SHOWN)
-        .map((s) => ({
-            ...s,
-            points: s.points.length > USAGE_POINTS_PER_SERIES ? s.points.slice(-USAGE_POINTS_PER_SERIES) : s.points,
-        }));
+        .slice(0, USAGE_SERIES_SHOWN);
+    const perSeries = Math.floor(USAGE_POINTS_BUDGET / chosen.length);
+    const kept = chosen.map((s) => ({
+        ...s,
+        points: s.points.length > perSeries ? s.points.slice(-perSeries) : s.points,
+    }));
     const pointsShown = kept.reduce((sum, s) => sum + s.points.length, 0);
     return {
         truncated: {
@@ -463,7 +464,7 @@ function boundUsageSeries(body: Record<string, unknown>): Record<string, unknown
             points_shown: pointsShown,
             points_total: pointsTotal,
             note: `Kept the top ${kept.length} of ${series.length} series by total and at most the last `
-                + `${USAGE_POINTS_PER_SERIES} points of each (${pointsShown} of ${pointsTotal} points). Narrow `
+                + `${perSeries} points of each (${pointsShown} of ${pointsTotal} points). Narrow `
                 + '`since`/`until` or pass `detail: "full"` for every series and point.',
         },
         ...body,

@@ -55,7 +55,8 @@ export interface ToolContext {
      */
     account?: boolean | AccountToolOptions;
     /**
-     * Alias for `account: true`, kept for callers from 5.2-5.3. Ignored when `account` is set.
+     * Alias for `account: { deliveries: true, deliverySecrets: true }`, kept for callers from 5.2. Ignored when
+     * `account` is set.
      */
     deliveries?: boolean;
 }
@@ -291,13 +292,16 @@ function resolveAccount(ctx: ToolContext): Required<AccountToolOptions> {
             plans: ctx.account.plans === true,
         };
     }
-    const all = ctx.account === true || (ctx.account === undefined && ctx.deliveries === true);
+    if (ctx.account === true) {
+        return { deliveries: true, deliverySecrets: true, usage: true, apiKeys: true, plans: true };
+    }
+    const deliveries = ctx.account === undefined && ctx.deliveries === true;
     return {
-        deliveries: all,
-        deliverySecrets: all,
-        usage: all,
-        apiKeys: all,
-        plans: all,
+        deliveries: deliveries,
+        deliverySecrets: deliveries,
+        usage: false,
+        apiKeys: false,
+        plans: false,
     };
 }
 

@@ -5,7 +5,9 @@ import type { CallToolResult, Tool } from '@modelcontextprotocol/server';
 
 import type { ToolCall, ToolDef } from './tools.js';
 
-import { asDeclared, ASK_FIRST, explainAccount, FORMATS, jsonSchema, objectSchema, ok, WELL_FORMED } from './results.js';
+import {
+    asClientError, asDeclared, ASK_FIRST, explainAccount, FORMATS, jsonSchema, objectSchema, ok, toolError, WELL_FORMED,
+} from './results.js';
 import {
     DELIVERY_DESTINATION_SCHEMA, DELIVERY_EVENTS_SCHEMA, DELIVERY_FIELDS, DELIVERY_HISTORY_SCHEMA, DELIVERY_KINDS,
     DELIVERY_LIMITS_SCHEMA, DELIVERY_MODES, DELIVERY_NAME_MAX, DELIVERY_NOW_SCHEMA, DELIVERY_PAGE_DEFAULT,
@@ -346,9 +348,32 @@ export function deliveryTools(client: InternetData, opts: { secrets?: boolean } 
             },
             handler: async (args: Record<string, unknown>) => {
                 const { id, rotate } = SECRET_INPUT.parse(args);
+                if (!rotate) {
+                    return ok({ signing_secret: await delivery.secret(id) });
+                }
                 // The API can rotate a secret and fail to read it back, and rotating again would replace it twice.
-                const secret = rotate ? await delivery.rotateSecret(id) : undefined;
-                return ok({ signing_secret: secret ?? await delivery.secret(id) });
+                const secret = await delivery.rotateSecret(id);
+                if (secret !== undefined) {
+                    return ok({ signing_secret: secret });
+                }
+                try {
+                    return ok({ signing_secret: await delivery.secret(id) });
+                } catch (err) {
+                    const known = asClientError(err);
+                    const detail = known !== undefined
+                        ? known.message
+                        : err instanceof Error ? err.message : String(err);
+                    return toolError({
+                        name: 'InternetDataError',
+                        kind: known?.kind ?? 'internal',
+                        status: known?.status,
+                        retryAfterSeconds: known?.retryAfterSeconds,
+                        retryable: false,
+                        message: `The signing secret was rotated, but reading the new secret failed (${detail}). `
+                            + 'Do not call again with `rotate: true`; call `delivery_secret` without `rotate` to read '
+                            + 'the new secret.',
+                    });
+                }
             },
         }] : []),
     ];

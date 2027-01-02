@@ -32,7 +32,7 @@ test('every packaged skill is served, by the name of its folder', async () => {
 // A skill that names a tool this server lacks sends a model after nothing. `check_file` is the hosted
 // server's alone and the delivery tools the local one's, so a skill may only offer them as ones that may be there.
 test('a skill names only tools the server has', async () => {
-    const tools = new Set(createTools({ client: new InternetData({ apiKey: 'k' }), deliveries: true })
+    const tools = new Set(createTools({ client: new InternetData({ apiKey: 'k' }), account: true })
         .map((d) => d.tool.name));
     for (const folder of readdirSync(new URL('../skills/', import.meta.url))) {
         const text = readFileSync(new URL(`../skills/${folder}/SKILL.md`, import.meta.url), 'utf8');
