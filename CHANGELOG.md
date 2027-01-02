@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.7 are described by their release commits.
 
+## 5.4.2 - 2027-01-02
+
+### Fixes
+
+- Fix usage_series budget, narrow deliveries option, and guard rotated secret readback ([`5d720cb`](https://github.com/internetdata/mcp/commit/5d720cbfe3392c32c1e49ad6a98f0a835317ca3f))
+- Skills: update screen-signups and clarify CC BY-SA 4.0 wording ([`44ab865`](https://github.com/internetdata/mcp/commit/44ab8657c82613f0f5b4b7870cf1f5a9ef42645f))
+
 ## 5.4.1 - 2027-01-01
 
 ### Fixes
